@@ -3,413 +3,1165 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>消防排煙速算計算機 測試版</title>
+    <title>啓仲哥的 消防排煙速算計算機 測試版</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <!-- 引入 Busuanzi 計數器腳本 -->
-    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
         body { font-family: 'Noto Sans TC', sans-serif; }
-        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-inner-spin-button,
         input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        .tab-btn.active { background-color: #2563eb; color: white; border-color: #2563eb; }
+        input[type=number] { -moz-appearance: textfield; }
+        .tab-btn.active { background-color: #2563eb !important; color: #ffffff !important; border-color: #2563eb !important; }
         .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        .gauge-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .tab-content.active { display: block; animation: fadeIn 0.18s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+        .gauge-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; white-space: nowrap; }
+        .gauge-badge-fire { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+        /* 深色模式柔和調整 */
+        html.dark body { background-color: #0f172a; color: #e2e8f0; }
+        html.dark .card-surface { background-color: #1e293b; border-color: #334155; }
+        html.dark .sub-surface { background-color: #0f172a; border-color: #334155; }
+        html.dark input:not([type="checkbox"]):not([type="radio"]),
+        html.dark select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
+        html.dark .tab-btn:not(.active) { background-color: #1e293b; color: #94a3b8; border-color: #334155; }
+
+        /* 列印 PDF 專屬樣式 */
+        #print-report-sheet { display: none; }
+        @media print {
+            body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+            header, nav, main, #toast { display: none !important; }
+            #print-report-sheet { display: block !important; padding: 12px; font-size: 12px; color: #111827; }
+            #print-report-sheet table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 12px; }
+            #print-report-sheet th, #print-report-sheet td { border: 1px solid #9ca3af; padding: 5px 7px; text-align: left; }
+            #print-report-sheet th { background: #f3f4f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen pb-20">
+<body class="bg-gray-100 min-h-screen pb-24 transition-colors duration-200">
+
+    <!-- Toast 訊息提示 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-gray-900 text-white text-xs px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">已完成</span>
+    </div>
 
     <!-- Navbar -->
-    <div class="bg-blue-900 text-white p-4 shadow-md sticky top-0 z-50">
-        <div class="max-w-3xl mx-auto flex justify-between items-center">
+    <header class="bg-gradient-to-r from-blue-950 via-blue-900 to-slate-900 text-white p-3.5 sm:p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center gap-2">
             <div>
-                <h1 class="text-xl font-bold flex items-center gap-2">
-                    <i class="fa-solid fa-helmet-safety"></i> 
+                <h1 class="text-base sm:text-xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-helmet-safety text-amber-300"></i>
                     消防排煙速算計算機
+                    <span class="text-[10px] sm:text-xs bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full font-extrabold tracking-wide">PRO 5.0</span>
                 </h1>
-                <div class="ml-8">
-                    <p class="text-xs text-blue-300 font-medium tracking-wide flex items-center gap-2">
-                        (設計者: 吳啓仲)
+                <div class="ml-7 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <p class="text-[11px] text-blue-200 font-medium flex items-center gap-1.5">
+                        設計者: 吳啓仲
                         <a href="mailto:0922693981ab11@gmail.com" class="hover:text-white transition-colors" title="有問題請寄信給我">
                             <i class="fa-solid fa-envelope"></i>
                         </a>
                     </p>
-                    <!-- 計數器顯示區 -->
-                    <p class="text-[10px] text-blue-400 mt-1 flex items-center gap-1" title="不重複訪客數">
-                        <i class="fa-solid fa-users"></i> 
+                    <p class="text-[10px] text-blue-300 flex items-center gap-1" title="不重複訪客數">
+                        <i class="fa-solid fa-users"></i>
                         使用人數: <span id="busuanzi_value_site_uv" class="font-bold text-white">--</span>
                     </p>
                 </div>
             </div>
-            <span class="text-xs bg-blue-700 px-2 py-1 rounded text-blue-100">Ver 3.5</span>
+            <div class="flex items-center gap-2">
+                <button onclick="openPrintReport()" class="bg-blue-800/80 hover:bg-blue-700 border border-blue-600/60 text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors" title="列印 / 匯出 PDF 工程報表">
+                    <i class="fa-solid fa-print"></i>
+                    <span class="hidden sm:inline">工程報表</span>
+                </button>
+                <button onclick="toggleDarkMode()" id="dark-mode-btn" class="bg-blue-800/80 hover:bg-blue-700 border border-blue-600/60 text-xs px-2.5 py-1.5 rounded-lg transition-colors" title="切換夜間/機房深色模式">
+                    <i id="dark-mode-icon" class="fa-solid fa-moon"></i>
+                </button>
+            </div>
         </div>
-    </div>
+    </header>
 
-    <div class="max-w-3xl mx-auto p-4">
+    <main class="max-w-4xl mx-auto p-3 sm:p-4">
 
-        <!-- Navigation Tabs -->
-        <div class="grid grid-cols-4 gap-2 mb-6 text-sm font-medium text-gray-500">
-            <button onclick="switchTab('tab-dim')" id="btn-tab-dim" class="tab-btn active bg-white border border-gray-200 rounded-lg p-2 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
-                <i class="fa-solid fa-ruler-combined text-lg"></i>
-                <span>尺寸</span>
+        <!-- Navigation Tabs (6 Tabs: 手機 3×2 大按鈕 / 桌機 6×1 單列) -->
+        <nav class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 mb-5 text-xs font-medium text-gray-500">
+            <button onclick="switchTab('tab-dim')" id="btn-tab-dim" class="tab-btn active bg-white border border-gray-200 rounded-lg py-2 px-1 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
+                <i class="fa-solid fa-ruler-combined text-base"></i>
+                <span>尺寸換算</span>
             </button>
-            <button onclick="switchTab('tab-duct')" id="btn-tab-duct" class="tab-btn bg-white border border-gray-200 rounded-lg p-2 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
-                <i class="fa-solid fa-scroll text-lg"></i>
-                <span>鐵皮</span>
+            <button onclick="switchTab('tab-duct')" id="btn-tab-duct" class="tab-btn bg-white border border-gray-200 rounded-lg py-2 px-1 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
+                <i class="fa-solid fa-scroll text-base"></i>
+                <span>鐵皮叫料</span>
             </button>
-            <button onclick="switchTab('tab-air')" id="btn-tab-air" class="tab-btn bg-white border border-gray-200 rounded-lg p-2 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
-                <i class="fa-solid fa-wind text-lg"></i>
-                <span>風量</span>
+            <button onclick="switchTab('tab-air')" id="btn-tab-air" class="tab-btn bg-white border border-gray-200 rounded-lg py-2 px-1 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
+                <i class="fa-solid fa-wind text-base"></i>
+                <span>實測驗收</span>
             </button>
-            <button onclick="switchTab('tab-motor')" id="btn-tab-motor" class="tab-btn bg-white border border-gray-200 rounded-lg p-2 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
-                <i class="fa-solid fa-bolt text-lg"></i>
-                <span>馬達</span>
+            <button onclick="switchTab('tab-design')" id="btn-tab-design" class="tab-btn bg-white border border-gray-200 rounded-lg py-2 px-1 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
+                <i class="fa-solid fa-fire-extinguisher text-base"></i>
+                <span>排煙壓損</span>
             </button>
-        </div>
+            <button onclick="switchTab('tab-motor')" id="btn-tab-motor" class="tab-btn bg-white border border-gray-200 rounded-lg py-2 px-1 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
+                <i class="fa-solid fa-bolt text-base"></i>
+                <span>馬達壓降</span>
+            </button>
+            <button onclick="switchTab('tab-ref')" id="btn-tab-ref" class="tab-btn bg-white border border-gray-200 rounded-lg py-2 px-1 text-center shadow-sm hover:bg-gray-50 transition-all flex flex-col items-center gap-1">
+                <i class="fa-solid fa-book-open text-base"></i>
+                <span>自然排煙/報表</span>
+            </button>
+        </nav>
 
-        <!-- TAB 1: 尺寸速算 -->
-        <div id="tab-dim" class="tab-content active space-y-4">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="bg-blue-50 p-4 border-b border-blue-100 flex justify-between items-center">
-                    <h2 class="font-bold text-blue-800">W+D+L 尺寸/材積速算</h2>
-                    <div class="flex bg-white rounded-md border border-blue-200 p-1">
-                        <button onclick="setDimUnit('mm')" id="dim-btn-mm" class="px-2 py-1 text-xs rounded transition-colors">mm</button>
-                        <button onclick="setDimUnit('cm')" id="dim-btn-cm" class="px-2 py-1 text-xs rounded bg-blue-600 text-white shadow-sm">cm</button>
-                        <button onclick="setDimUnit('m')" id="dim-btn-m" class="px-2 py-1 text-xs rounded transition-colors">M</button>
+        <!-- ==================== TAB 1: 尺寸與相當直徑 ==================== -->
+        <section id="tab-dim" class="tab-content active space-y-4">
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-blue-50 dark:bg-slate-800 p-4 border-b border-blue-100 dark:border-slate-700 flex justify-between items-center">
+                    <h2 class="font-bold text-blue-800 dark:text-blue-300"><i class="fa-solid fa-cube mr-1.5"></i>W+D+L 尺寸 / 材積速算</h2>
+                    <div class="flex bg-white dark:bg-slate-900 rounded-md border border-blue-200 dark:border-slate-600 p-1 gap-0.5">
+                        <button onclick="setDimUnit('mm')" id="dim-btn-mm" class="dim-unit-btn px-2.5 py-1 text-xs rounded text-gray-600 dark:text-gray-300 hover:bg-blue-50 transition-colors">mm</button>
+                        <button onclick="setDimUnit('cm')" id="dim-btn-cm" class="dim-unit-btn px-2.5 py-1 text-xs rounded bg-blue-600 text-white shadow-sm transition-colors">cm</button>
+                        <button onclick="setDimUnit('m')" id="dim-btn-m" class="dim-unit-btn px-2.5 py-1 text-xs rounded text-gray-600 dark:text-gray-300 hover:bg-blue-50 transition-colors">M</button>
                     </div>
                 </div>
-                <div class="p-5 space-y-5">
+                <div class="p-4 sm:p-5 space-y-4">
                     <div class="grid grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-gray-500 mb-1">W (寬)</label>
-                            <input type="number" id="dim-w" oninput="calcDim()" placeholder="0" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-center text-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">W (寬)</label>
+                            <input type="number" inputmode="decimal" min="0" id="dim-w" oninput="calcDim()" placeholder="0" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-center text-lg focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-500 mb-1">D (深)</label>
-                            <input type="number" id="dim-d" oninput="calcDim()" placeholder="0" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-center text-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">D (深/高)</label>
+                            <input type="number" inputmode="decimal" min="0" id="dim-d" oninput="calcDim()" placeholder="0" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-center text-lg focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-500 mb-1">L (長)</label>
-                            <input type="number" id="dim-l" oninput="calcDim()" placeholder="0" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-center text-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">L (長)</label>
+                            <input type="number" inputmode="decimal" min="0" id="dim-l" oninput="calcDim()" placeholder="0" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-center text-lg focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
                     </div>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
-                            <div class="text-xs text-indigo-500 font-bold mb-1">總和 (W+D+L)</div>
-                            <div class="flex justify-between items-center">
-                                <div id="dim-res-sum" class="text-3xl font-bold text-indigo-700">0.000</div>
-                                <span class="text-xs text-indigo-400 bg-white px-2 py-1 rounded">公尺 M</span>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-indigo-50 dark:bg-indigo-950/50 p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900">
+                            <div class="text-xs text-indigo-600 dark:text-indigo-300 font-bold mb-1">總和 (W+D+L)</div>
+                            <div class="flex justify-between items-baseline">
+                                <div id="dim-res-sum" class="text-2xl font-bold text-indigo-700 dark:text-indigo-200">0.000</div>
+                                <span class="text-xs text-indigo-500 bg-white dark:bg-slate-800 px-2 py-0.5 rounded">公尺 M</span>
                             </div>
                         </div>
-                        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
-                            <div class="text-xs text-emerald-500 font-bold mb-1">材積 (Volume)</div>
-                            <div class="flex justify-between items-center">
-                                <div id="dim-res-cbm" class="text-2xl font-bold text-emerald-700">0.000</div>
-                                <span class="text-xs text-emerald-500">CBM (m³)</span>
+                        <div class="bg-emerald-50 dark:bg-emerald-950/50 p-3.5 rounded-xl border border-emerald-100 dark:border-emerald-900">
+                            <div class="text-xs text-emerald-600 dark:text-emerald-300 font-bold mb-1">體積 (CBM)</div>
+                            <div class="flex justify-between items-baseline">
+                                <div id="dim-res-cbm" class="text-2xl font-bold text-emerald-700 dark:text-emerald-200">0.000</div>
+                                <span class="text-xs text-emerald-500">m³</span>
+                            </div>
+                        </div>
+                        <div class="bg-amber-50 dark:bg-amber-950/50 p-3.5 rounded-xl border border-amber-100 dark:border-amber-900">
+                            <div class="text-xs text-amber-600 dark:text-amber-300 font-bold mb-1">貨運才數 (Cuft)</div>
+                            <div class="flex justify-between items-baseline">
+                                <div id="dim-res-cuft" class="text-2xl font-bold text-amber-700 dark:text-amber-200">0.0</div>
+                                <span class="text-xs text-amber-500">才 (ft³)</span>
                             </div>
                         </div>
                     </div>
-                    <button onclick="resetDim()" class="w-full py-2 text-gray-400 hover:text-gray-600 text-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-rotate-right"></i> 重置
+
+                    <button onclick="resetDim()" class="w-full py-2 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 text-sm flex items-center justify-center gap-2 transition-colors">
+                        <i class="fa-solid fa-rotate-right"></i> 重置數值
                     </button>
                 </div>
             </div>
-        </div>
 
-        <!-- TAB 2: 風管鐵皮 -->
-        <div id="tab-duct" class="tab-content space-y-4">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="bg-gray-800 text-white p-4 flex justify-between items-center">
-                    <h2 class="font-bold"><i class="fa-solid fa-scroll mr-2"></i>鐵皮計算</h2>
-                    <span class="text-xs text-gray-400">公式：(W+H)×2×L</span>
+            <!-- 方管 ↔ 圓管相當直徑換算 -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-slate-50 dark:bg-slate-800 p-3.5 border-b border-gray-200 dark:border-slate-700 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-700 dark:text-slate-200 text-sm"><i class="fa-solid fa-arrows-left-right mr-1.5 text-blue-600"></i>方管 → 圓管 相當直徑換算 (等摩阻)</h3>
+                    <span class="text-[10px] text-gray-400">Huebscher 公式</span>
                 </div>
+                <div class="p-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">方管寬 W (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="eq-w" oninput="calcEqDia()" placeholder="例: 60" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2.5 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">方管高 H (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="eq-h" oninput="calcEqDia()" placeholder="例: 40" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2.5 text-center text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="sub-surface grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 text-center">
+                        <div>
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400">相當圓管直徑 De</div>
+                            <div class="text-xl font-bold text-slate-800 dark:text-slate-100"><span id="eq-dia-cm">0.0</span> <span class="text-xs font-normal text-gray-500">cm</span></div>
+                            <div class="text-[11px] text-blue-600 dark:text-blue-400 font-medium">約 <span id="eq-dia-inch">0.0</span> 英吋 (Ø<span id="eq-dia-mm">0</span>mm)</div>
+                        </div>
+                        <div class="border-l border-slate-200 dark:border-slate-700">
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400">長寬比 (Aspect Ratio)</div>
+                            <div id="eq-ratio" class="text-xl font-bold text-slate-800 dark:text-slate-100">--</div>
+                            <div id="eq-ratio-tip" class="text-[10px] text-gray-400">建議 ≤ 4:1 減少風阻</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: 風管鐵皮與配件叫料 ==================== -->
+        <section id="tab-duct" class="tab-content space-y-4">
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gray-800 text-white p-4 flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="font-bold"><i class="fa-solid fa-scroll mr-2"></i>風管鐵皮 & 管件叫料計算</h2>
+                    <div class="flex flex-wrap bg-gray-700 p-0.5 rounded-lg text-[11px] gap-0.5">
+                        <button onclick="setDuctShape('rect')" id="duct-shape-rect" class="px-2 py-1 rounded bg-white text-gray-900 font-bold">方直管</button>
+                        <button onclick="setDuctShape('round')" id="duct-shape-round" class="px-2 py-1 rounded text-gray-300 hover:text-white">圓直管</button>
+                        <button onclick="setDuctShape('elbow')" id="duct-shape-elbow" class="px-2 py-1 rounded text-gray-300 hover:text-white">90°彎頭</button>
+                        <button onclick="setDuctShape('trans')" id="duct-shape-trans" class="px-2 py-1 rounded text-gray-300 hover:text-white">大小頭</button>
+                    </div>
+                </div>
+
                 <div class="p-4 space-y-4">
-                    <div id="gauge-ref" class="hidden bg-yellow-50 text-yellow-800 text-xs p-2 rounded border border-yellow-200 flex items-center gap-2 mb-2">
-                        <i class="fa-regular fa-lightbulb"></i> 建議番號：<span id="gauge-val" class="font-bold text-sm">--</span>
-                        <span class="text-gray-400 scale-75">(依長邊尺寸推算)</span>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-3">
-                        <div class="col-span-1">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">寬 W (cm)</label>
-                            <input type="number" id="duct-w" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2 bg-gray-50 border border-gray-300 rounded text-center focus:ring-2 focus:ring-gray-500 outline-none">
-                        </div>
-                        <div class="col-span-1">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">高 H (cm)</label>
-                            <input type="number" id="duct-h" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2 bg-gray-50 border border-gray-300 rounded text-center focus:ring-2 focus:ring-gray-500 outline-none">
-                        </div>
-                        <div class="col-span-1">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">長 L (M)</label>
-                            <input type="number" id="duct-l" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2 bg-gray-50 border border-gray-300 rounded text-center focus:ring-2 focus:ring-gray-500 outline-none">
+                    <!-- 番號規範切換 -->
+                    <div class="sub-surface flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs">
+                        <span class="font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-shield-halved mr-1 text-red-500"></i>番號判定標準：</span>
+                        <div class="flex gap-3">
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="radio" name="duct-std" value="fire" checked onchange="calcDuctSingle()" class="accent-red-600">
+                                <span class="font-medium text-red-700 dark:text-red-400">消防排煙規範 (含1.6mm)</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="radio" name="duct-std" value="hvac" onchange="calcDuctSingle()" class="accent-blue-600">
+                                <span class="text-gray-600 dark:text-gray-300">一般空調/SMACNA</span>
+                            </label>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-3 items-end">
-                         <div class="col-span-2">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">備註 (選填)</label>
-                            <input type="text" id="duct-remark" placeholder="例: 客廳, 1F幹線" class="w-full p-2 bg-gray-50 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-gray-500 outline-none">
+                    <!-- 建議番號 & 法蘭補強提示 -->
+                    <div id="gauge-ref" class="hidden bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs p-3 rounded-lg border border-amber-200 dark:border-amber-800 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <i class="fa-regular fa-lightbulb text-amber-600"></i>
+                                建議番號：<span id="gauge-val" class="font-bold text-sm">--</span>
+                                <span id="gauge-note" class="text-[11px] opacity-80"></span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] opacity-75">手動指定:</span>
+                                <select id="duct-gauge-override" onchange="calcDuctSingle()" class="bg-white border border-amber-300 rounded px-1.5 py-0.5 text-xs outline-none">
+                                    <option value="auto">自動依標準</option>
+                                    <option value="1.6mm">1.6mm 厚板 (公共工程)</option>
+                                    <option value="#18">#18 (1.2mm)</option>
+                                    <option value="#20">#20 (1.0mm)</option>
+                                    <option value="#22">#22 (0.8mm)</option>
+                                    <option value="#24">#24 (0.6mm)</option>
+                                    <option value="#26">#26 (0.5mm)</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="col-span-1">
-                             <label class="block text-xs font-bold text-gray-500 mb-1">損耗率(%)</label>
-                             <input type="number" id="duct-loss" value="12" oninput="calcDuctSingle()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded text-center text-sm">
+                        <div class="text-[11px] text-amber-800 dark:text-amber-300 border-t border-amber-200/70 dark:border-amber-800/70 pt-1">
+                            <i class="fa-solid fa-wrench mr-1"></i>建議法蘭 / 吊架：<strong id="flange-ref">--</strong>
                         </div>
                     </div>
 
-                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center">
-                        <div class="text-xs text-gray-600">
-                            單筆面積: <span id="duct-single-area" class="font-bold text-gray-800">0.00</span> m²
+                    <!-- 1. 矩形直管 -->
+                    <div id="duct-input-rect" class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">寬 W (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-w" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center focus:ring-2 focus:ring-gray-600 outline-none">
                         </div>
-                        <button onclick="addDuctItem()" class="bg-gray-800 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-black transition-colors flex items-center gap-1">
-                            <i class="fa-solid fa-plus"></i> 加入清單
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">高 H (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-h" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center focus:ring-2 focus:ring-gray-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">長 L (M)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-l" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center focus:ring-2 focus:ring-gray-600 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 2. 圓形直管 -->
+                    <div id="duct-input-round" class="hidden grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">直徑 Ø D (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-d" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center focus:ring-2 focus:ring-gray-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">長 L (M)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-l-round" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center focus:ring-2 focus:ring-gray-600 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 3. 90°矩形彎頭 -->
+                    <div id="duct-input-elbow" class="hidden grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">彎向寬 W (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-ew" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">高 H (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-eh" oninput="calcDuctSingle()" placeholder="0" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">喉部半徑 R (cm)</label>
+                            <input type="number" inputmode="decimal" min="5" id="duct-er" value="15" oninput="calcDuctSingle()" placeholder="15" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 4. 大小頭變徑管 -->
+                    <div id="duct-input-trans" class="hidden grid grid-cols-5 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">W1(cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-tw1" oninput="calcDuctSingle()" placeholder="80" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">H1(cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-th1" oninput="calcDuctSingle()" placeholder="40" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">W2(cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-tw2" oninput="calcDuctSingle()" placeholder="60" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">H2(cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-th2" oninput="calcDuctSingle()" placeholder="40" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">長 L(M)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-tl" value="1" oninput="calcDuctSingle()" placeholder="1.0" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2.5 items-end">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">備註 / 位置 (選填)</label>
+                            <input type="text" id="duct-remark" placeholder="例: B1排煙主幹管" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">數量 (支/顆)</label>
+                            <input type="number" inputmode="numeric" min="1" id="duct-qty" value="1" oninput="calcDuctSingle()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">損耗(%)</label>
+                            <input type="number" inputmode="decimal" min="0" id="duct-loss" value="12" oninput="calcDuctSingle()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                    </div>
+
+                    <div class="sub-surface bg-gray-50 p-3 rounded-lg border border-gray-200 flex flex-wrap justify-between items-center gap-2">
+                        <div class="text-xs text-gray-600 dark:text-gray-300 space-x-3">
+                            <span>展開面積: <strong id="duct-single-area" class="text-gray-900 dark:text-white text-sm">0.00</strong> m²</span>
+                            <span>估重: <strong id="duct-single-weight" class="text-gray-900 dark:text-white text-sm">0.0</strong> kg</span>
+                        </div>
+                        <button onclick="addDuctItem()" class="bg-gray-800 hover:bg-black text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-plus"></i> 加入統計清單
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div id="duct-list-container" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hidden">
-                <div class="bg-gray-100 p-2 text-xs font-bold text-gray-600 flex justify-between px-4">
-                    <span>統計清單</span>
-                    <button onclick="clearDuctList()" class="text-red-500 hover:text-red-700">清空</button>
-                </div>
-                <div id="duct-list-body" class="p-0 divide-y divide-gray-100 max-h-60 overflow-y-auto">
-                    <!-- Dynamic Items Here -->
-                </div>
-                
-                <div class="bg-orange-50 p-4 border-t border-orange-200">
-                    <div class="flex justify-between items-end mb-3">
-                        <span class="text-orange-900 font-bold text-sm">總面積 (含損耗)</span>
-                        <span class="text-2xl font-bold text-orange-700"><span id="duct-total-area">0.00</span> <span class="text-sm">m²</span></span>
+            <!-- 鐵皮清單與分番號統計 + 造價估算 -->
+            <div id="duct-list-container" class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hidden">
+                <div class="bg-gray-100 dark:bg-slate-800 py-2.5 px-4 text-xs font-bold text-gray-700 dark:text-gray-200 flex flex-wrap justify-between items-center gap-2 border-b border-gray-200 dark:border-slate-700">
+                    <span><i class="fa-solid fa-list-check mr-1"></i>統計清單 (<span id="duct-count">0</span> 筆，自動保存)</span>
+                    <div class="flex items-center gap-3">
+                        <button onclick="copyDuctSummary()" class="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> 複製叫料單
+                        </button>
+                        <button onclick="exportDuctCSV()" class="text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-file-csv"></i> CSV
+                        </button>
+                        <button onclick="clearDuctList()" class="text-red-500 hover:underline">清空</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="bg-white p-2 rounded border border-orange-100 text-center shadow-sm">
-                            <div class="text-xs text-gray-500 mb-1">3' x 7' 總張數</div>
-                            <div id="duct-total-3x7" class="text-xl font-bold text-gray-800">0</div>
+                </div>
+
+                <div id="duct-list-body" class="divide-y divide-gray-100 dark:divide-slate-700 max-h-72 overflow-y-auto"></div>
+
+                <!-- 分番號張數彙總表 -->
+                <div class="sub-surface bg-slate-50 p-3.5 border-t border-gray-200">
+                    <div class="text-xs font-bold text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-1">
+                        <i class="fa-solid fa-layer-group text-orange-500"></i> 分番號採購張數彙總
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-slate-700">
+                                    <th class="py-1.5 pr-2">番號/厚度</th>
+                                    <th class="py-1.5 px-2 text-right">面積(m²)</th>
+                                    <th class="py-1.5 px-2 text-right">3'×7'(張)</th>
+                                    <th class="py-1.5 px-2 text-right">4'×8'(張)</th>
+                                    <th class="py-1.5 pl-2 text-right">估重(kg)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="duct-gauge-summary" class="divide-y divide-gray-100 dark:divide-slate-700 font-mono"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-orange-50 dark:bg-orange-950/30 p-4 border-t border-orange-200 dark:border-orange-900 space-y-3">
+                    <div class="flex justify-between items-end">
+                        <div>
+                            <div class="text-orange-900 dark:text-orange-200 font-bold text-sm">全案總面積 (含損耗)</div>
+                            <div class="text-[11px] text-orange-700 dark:text-orange-300">估算總鐵皮重量：約 <strong id="duct-total-weight">0.0</strong> kg</div>
                         </div>
-                        <div class="bg-white p-2 rounded border border-orange-100 text-center shadow-sm">
-                            <div class="text-xs text-gray-500 mb-1">4' x 8' 總張數</div>
-                            <div id="duct-total-4x8" class="text-xl font-bold text-gray-800">0</div>
+                        <span class="text-2xl font-bold text-orange-700 dark:text-orange-300"><span id="duct-total-area">0.00</span> <span class="text-sm">m²</span></span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-orange-100 dark:border-slate-700 text-center shadow-sm">
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mb-0.5">3' × 7' 分項進位合計</div>
+                            <div id="duct-total-3x7" class="text-xl font-bold text-gray-800 dark:text-white">0</div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-orange-100 dark:border-slate-700 text-center shadow-sm">
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mb-0.5">4' × 8' 分項進位合計</div>
+                            <div id="duct-total-4x8" class="text-xl font-bold text-gray-800 dark:text-white">0</div>
+                        </div>
+                    </div>
+                    <!-- 選填預算單價試算 -->
+                    <div class="pt-2 border-t border-orange-200/70 dark:border-orange-900 flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 text-orange-900 dark:text-orange-200">
+                            <span>預算試算單價:</span>
+                            <input type="number" inputmode="decimal" min="0" id="duct-unit-price" oninput="renderDuctList()" placeholder="選填" class="w-20 p-1 bg-white border border-orange-300 rounded text-center font-bold">
+                            <span>元/m²</span>
+                        </div>
+                        <div class="text-orange-900 dark:text-orange-200 font-bold">
+                            預估總價：NT$ <span id="duct-total-cost" class="text-base text-red-700 dark:text-red-400">0</span>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- TAB 3: 風量計算 -->
-        <div id="tab-air" class="tab-content space-y-4">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <!-- ==================== TAB 3: 現場實測風量與驗收紀錄 ==================== -->
+        <section id="tab-air" class="tab-content space-y-4">
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div class="bg-sky-600 text-white p-4">
-                    <div class="flex justify-between items-center mb-2">
-                        <h2 class="font-bold"><i class="fa-solid fa-wind mr-2"></i>排煙/風量計算</h2>
+                    <div class="flex justify-between items-center mb-2.5">
+                        <h2 class="font-bold"><i class="fa-solid fa-wind mr-2"></i>排煙口實測風量與驗收紀錄</h2>
+                        <span class="text-[10px] bg-sky-700 px-2 py-0.5 rounded">Q = V × A × Ak × 60</span>
                     </div>
-                    
                     <div class="flex bg-sky-700 p-1 rounded-lg">
-                        <button onclick="setAirMode('single')" id="air-btn-single" class="flex-1 py-1.5 text-xs rounded-md bg-white text-sky-700 font-bold shadow-sm transition-all">單區計算</button>
-                        <button onclick="setAirMode('multi')" id="air-btn-multi" class="flex-1 py-1.5 text-xs rounded-md text-sky-100 hover:text-white transition-all">多區合併</button>
-                    </div>
-                    
-                    <div class="mt-3 flex items-center gap-2">
-                        <input type="checkbox" id="air-is-max" onchange="calcAir()" class="w-4 h-4 text-sky-600 rounded border-gray-300 focus:ring-sky-500">
-                        <label for="air-is-max" class="text-xs text-sky-50 select-none cursor-pointer">
-                            最大一區 <span class="opacity-75">(單區模式x2 / 多區模式為加總)</span>
-                        </label>
+                        <button onclick="setAirMode('single')" id="air-btn-single" class="flex-1 py-1.5 text-xs rounded-md bg-white text-sky-700 font-bold shadow-sm transition-all">單口五點量測</button>
+                        <button onclick="setAirMode('multi')" id="air-btn-multi" class="flex-1 py-1.5 text-xs rounded-md text-sky-100 hover:text-white transition-all">多口 / 多區加總</button>
                     </div>
                 </div>
 
                 <div class="p-4 space-y-4">
-                    
-                    <div id="air-content-single">
-                        <div class="bg-sky-50 p-3 rounded-lg mb-4">
-                            <div class="flex justify-between items-center mb-2">
-                                <label class="text-xs font-bold text-sky-800">風口尺寸 / 面積</label>
-                                <span class="text-[10px] text-sky-600 bg-white px-2 py-0.5 rounded border border-sky-100">Q = V × A</span>
+                    <!-- 單口五點模式 -->
+                    <div id="air-content-single" class="space-y-4">
+                        <div class="bg-sky-50 dark:bg-sky-950/30 p-3.5 rounded-lg border border-sky-100 dark:border-sky-900 space-y-3">
+                            <div class="flex justify-between items-center gap-2">
+                                <input type="text" id="air-s-label" placeholder="測點位置編號 (例: B1排煙口-1)" class="flex-1 p-1.5 bg-white border border-sky-200 rounded-lg text-xs outline-none">
+                                <span class="text-[11px] text-sky-700 dark:text-sky-300 shrink-0">有效面積：<strong id="air-s-calc-area">0.000</strong> m²</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2 mb-2">
-                                <input type="number" id="air-s-w" oninput="calcAir()" placeholder="寬 W (cm)" class="p-2 border border-gray-300 rounded text-center text-sm">
-                                <input type="number" id="air-s-h" oninput="calcAir()" placeholder="高 H (cm)" class="p-2 border border-gray-300 rounded text-center text-sm">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" inputmode="decimal" min="0" id="air-s-w" oninput="onAirDimInput()" placeholder="寬 W (cm)" class="p-2 bg-white border border-gray-300 rounded-lg text-center text-sm">
+                                <input type="number" inputmode="decimal" min="0" id="air-s-h" oninput="onAirDimInput()" placeholder="高 H (cm)" class="p-2 bg-white border border-gray-300 rounded-lg text-center text-sm">
                             </div>
-                            <div class="text-right text-xs text-gray-400">或直接輸入面積: <input type="number" id="air-s-area" oninput="calcAir()" placeholder="m²" class="w-20 border-b border-gray-300 bg-transparent text-center focus:outline-none"> m²</div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300 pt-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span>或直接面積:</span>
+                                    <input type="number" inputmode="decimal" min="0" id="air-s-area" oninput="onAirAreaInput()" placeholder="m²" class="w-20 p-1 bg-white border border-gray-300 rounded text-center text-xs">
+                                    <span>m²</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <span title="百葉/格柵開孔率">有效係數 Ak:</span>
+                                    <input type="number" inputmode="decimal" min="0.1" max="1" step="0.05" id="air-s-ak" value="1.0" oninput="calcAir()" class="w-14 p-1 bg-white border border-sky-300 rounded text-center font-bold text-sky-800 text-xs">
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-gray-500 dark:text-gray-400">
+                                <span>Ak 快選:</span>
+                                <button onclick="setAirAk(1.0)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-sky-100">1.0 淨開口</button>
+                                <button onclick="setAirAk(0.85)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-sky-100">0.85 鋁格柵</button>
+                                <button onclick="setAirAk(0.75)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-sky-100">0.75 葉片式</button>
+                                <button onclick="setAirAk(0.7)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-sky-100">0.70 密百葉</button>
+                            </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label class="block text-xs font-bold text-gray-500 mb-2">五點風速 (m/s)</label>
-                            <div class="grid grid-cols-5 gap-2">
-                                <input type="number" class="air-s-v p-2 border border-gray-300 rounded text-center text-sm" placeholder="1" oninput="calcAir()">
-                                <input type="number" class="air-s-v p-2 border border-gray-300 rounded text-center text-sm" placeholder="2" oninput="calcAir()">
-                                <input type="number" class="air-s-v p-2 border border-gray-300 rounded text-center text-sm" placeholder="3" oninput="calcAir()">
-                                <input type="number" class="air-s-v p-2 border border-gray-300 rounded text-center text-sm" placeholder="4" oninput="calcAir()">
-                                <input type="number" class="air-s-v p-2 border border-gray-300 rounded text-center text-sm" placeholder="5" oninput="calcAir()">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-bold text-gray-600 dark:text-gray-300">五點風速量測 (m/s)</label>
+                                <button onclick="clearAirSpeeds()" class="text-[11px] text-gray-400 hover:text-gray-600"><i class="fa-solid fa-eraser mr-1"></i>清除風速</button>
                             </div>
-                            <div class="text-center mt-2 text-xs text-gray-500">平均風速: <span id="air-s-avg" class="font-bold text-gray-800">0.0</span> m/s</div>
+                            <div class="grid grid-cols-5 gap-2">
+                                <input type="number" inputmode="decimal" min="0" class="air-s-v p-2.5 border border-gray-300 rounded-lg text-center text-sm focus:ring-2 focus:ring-sky-500 outline-none" placeholder="點1" oninput="calcAir()">
+                                <input type="number" inputmode="decimal" min="0" class="air-s-v p-2.5 border border-gray-300 rounded-lg text-center text-sm focus:ring-2 focus:ring-sky-500 outline-none" placeholder="點2" oninput="calcAir()">
+                                <input type="number" inputmode="decimal" min="0" class="air-s-v p-2.5 border border-gray-300 rounded-lg text-center text-sm focus:ring-2 focus:ring-sky-500 outline-none" placeholder="點3" oninput="calcAir()">
+                                <input type="number" inputmode="decimal" min="0" class="air-s-v p-2.5 border border-gray-300 rounded-lg text-center text-sm focus:ring-2 focus:ring-sky-500 outline-none" placeholder="點4" oninput="calcAir()">
+                                <input type="number" inputmode="decimal" min="0" class="air-s-v p-2.5 border border-gray-300 rounded-lg text-center text-sm focus:ring-2 focus:ring-sky-500 outline-none" placeholder="點5" oninput="calcAir()">
+                            </div>
+                            <div class="flex flex-wrap justify-between items-center gap-2 mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                <span>平均風速: <strong id="air-s-avg" class="text-gray-900 dark:text-white">0.00</strong> m/s</span>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer text-sky-700 dark:text-sky-400 font-medium">
+                                    <input type="checkbox" id="air-is-max" onchange="calcAir()" class="w-4 h-4 accent-sky-600 rounded">
+                                    <span>結果 × 2 倍 (雙口相同/倍率換算)</span>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
-                    <div id="air-content-multi" class="hidden">
-                        <div class="text-xs text-gray-500 mb-2 flex justify-between items-center">
-                            <span>各分區資料 (尺寸/風速)</span>
-                            <button onclick="addMultiRow()" class="text-sky-600 font-bold hover:underline">+ 新增區域</button>
+                    <!-- 多口/多區加總模式 -->
+                    <div id="air-content-multi" class="hidden space-y-2.5">
+                        <div class="text-xs text-gray-500 dark:text-gray-400 flex justify-between items-center">
+                            <span>各排煙口資料 (寬×高 cm、風速 m/s、Ak係數)</span>
+                            <button onclick="addMultiRow()" class="bg-sky-50 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 px-2.5 py-1 rounded-md font-bold hover:bg-sky-100">+ 新增排煙口</button>
+                        </div>
+                        <div class="grid grid-cols-12 gap-1 text-[10px] text-gray-400 px-1 text-center">
+                            <div class="col-span-1">#</div>
+                            <div class="col-span-2">W(cm)</div>
+                            <div class="col-span-2">H(cm)</div>
+                            <div class="col-span-2">風速</div>
+                            <div class="col-span-2">Ak</div>
+                            <div class="col-span-2 text-right">CMM</div>
+                            <div class="col-span-1"></div>
                         </div>
                         <div id="air-multi-rows" class="space-y-2"></div>
                     </div>
 
-                    <hr class="border-gray-100">
+                    <hr class="border-gray-100 dark:border-slate-700">
 
-                    <div class="bg-sky-100 p-4 rounded-xl text-center border border-sky-200">
-                        <div class="text-xs text-sky-700 font-bold mb-1" id="air-result-label">計算風量 (CMM)</div>
+                    <!-- 結果區 + 單位換算 -->
+                    <div class="bg-sky-100 dark:bg-sky-950/50 p-4 rounded-xl text-center border border-sky-200 dark:border-sky-800 space-y-2">
+                        <div class="text-xs text-sky-700 dark:text-sky-300 font-bold">實測總排煙風量 (CMM)</div>
                         <div class="flex justify-center items-baseline gap-2">
-                            <span id="air-final-flow" class="text-3xl font-bold text-sky-900">0.0</span>
-                            <span class="text-sm text-sky-700">m³/min</span>
+                            <span id="air-final-flow" class="text-4xl font-bold text-sky-900 dark:text-sky-100">0.0</span>
+                            <span class="text-sm text-sky-700 dark:text-sky-300 font-medium">m³/min</span>
                         </div>
-                        <div id="air-factor-msg" class="text-[10px] text-red-500 font-bold mt-1 hidden">
-                            <i class="fa-solid fa-check"></i> 已乘 2 倍 (最大一區)
+                        <div id="air-factor-msg" class="text-[11px] text-red-600 dark:text-red-400 font-bold hidden">
+                            <i class="fa-solid fa-check"></i> 已套用 2 倍計算
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-sky-200/80 dark:border-sky-800 text-xs">
+                            <div class="bg-white/75 dark:bg-slate-900/80 rounded py-1.5">
+                                <div class="text-[10px] text-gray-500 dark:text-gray-400">m³/s (CMS)</div>
+                                <div id="air-unit-cms" class="font-bold text-sky-900 dark:text-sky-200">0.00</div>
+                            </div>
+                            <div class="bg-white/75 dark:bg-slate-900/80 rounded py-1.5">
+                                <div class="text-[10px] text-gray-500 dark:text-gray-400">m³/h (CMH)</div>
+                                <div id="air-unit-cmh" class="font-bold text-sky-900 dark:text-sky-200">0</div>
+                            </div>
+                            <div class="bg-white/75 dark:bg-slate-900/80 rounded py-1.5">
+                                <div class="text-[10px] text-gray-500 dark:text-gray-400">CFM (ft³/min)</div>
+                                <div id="air-unit-cfm" class="font-bold text-sky-900 dark:text-sky-200">0</div>
+                            </div>
                         </div>
                     </div>
 
+                    <!-- 法規合格判定列 + 儲存驗收紀錄按鈕 -->
+                    <div class="sub-surface bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-gray-700 dark:text-gray-200"><i class="fa-solid fa-clipboard-check mr-1 text-emerald-600"></i>法規驗收合格檢核</label>
+                            <div class="flex items-center gap-1.5 text-xs">
+                                <span class="text-gray-500 dark:text-gray-400">目標風量:</span>
+                                <input type="number" inputmode="decimal" min="0" id="air-target-cmm" oninput="calcAir()" placeholder="如 120 / 240" class="w-24 p-1.5 bg-white border border-gray-300 rounded text-center font-bold">
+                                <span class="text-gray-500 dark:text-gray-400">CMM</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 flex-wrap text-[11px]">
+                            <button onclick="setAirTarget(120)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-gray-100">單區最低 120</button>
+                            <button onclick="setAirTarget(240)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-gray-100">排煙室/二區 240</button>
+                            <button onclick="setAirTarget(360)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-gray-100">兼用排煙室 360</button>
+                            <button onclick="setAirTarget(600)" class="px-2 py-0.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded hover:bg-gray-100">地下通道 600</button>
+                        </div>
+                        <div id="air-pass-box" class="hidden p-2.5 rounded-lg text-xs font-bold flex justify-between items-center"></div>
+
+                        <button onclick="saveAirLog()" class="w-full bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-floppy-disk"></i> 將本次實測結果存入「現場驗收紀錄表」
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- TAB 4: 馬達電氣 (V3.2) -->
-        <div id="tab-motor" class="tab-content space-y-4">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="bg-yellow-600 text-white p-4">
-                    <h2 class="font-bold"><i class="fa-solid fa-bolt mr-2"></i>馬達線徑速查 (V3.2)</h2>
-                    <p class="text-xs text-yellow-100 mt-1">區分 直接啟動 / Y-△啟動</p>
+            <!-- 現場驗收紀錄表 (新功能) -->
+            <div id="air-log-container" class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hidden">
+                <div class="bg-sky-900 text-white py-2.5 px-4 text-xs font-bold flex flex-wrap justify-between items-center gap-2">
+                    <span><i class="fa-solid fa-clipboard-list mr-1.5"></i>現場排煙驗收紀錄 (<span id="air-log-count">0</span> 處｜合格 <span id="air-log-pass-count" class="text-emerald-300">0</span> 處)</span>
+                    <div class="flex items-center gap-3">
+                        <button onclick="copyAirLogSummary()" class="text-sky-200 hover:text-white flex items-center gap-1"><i class="fa-regular fa-copy"></i> 複製驗收報告</button>
+                        <button onclick="exportAirLogCSV()" class="text-emerald-300 hover:text-white flex items-center gap-1"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                        <button onclick="clearAirLogs()" class="text-red-300 hover:text-white">清空</button>
+                    </div>
                 </div>
-                <div class="p-5">
-                    
-                    <!-- Start Method Selector -->
-                    <div class="flex gap-2 mb-4 bg-yellow-50 p-2 rounded-lg border border-yellow-200">
-                        <div class="text-xs font-bold text-yellow-800 flex items-center px-2">啟動方式:</div>
-                        <label class="flex-1 cursor-pointer">
-                            <input type="radio" name="start-method" value="dol" checked onchange="lookupMotor()" class="peer sr-only">
-                            <div class="text-center py-1.5 px-3 rounded text-xs font-bold text-gray-600 bg-white border border-gray-300 peer-checked:bg-yellow-600 peer-checked:text-white peer-checked:border-yellow-600 transition-all">
-                                直接啟動
-                            </div>
-                        </label>
-                        <label class="flex-1 cursor-pointer">
-                            <input type="radio" name="start-method" value="yd" onchange="lookupMotor()" class="peer sr-only">
-                            <div class="text-center py-1.5 px-3 rounded text-xs font-bold text-gray-600 bg-white border border-gray-300 peer-checked:bg-yellow-600 peer-checked:text-white peer-checked:border-yellow-600 transition-all">
-                                Y-△ 啟動
-                            </div>
-                        </label>
+                <div id="air-log-body" class="divide-y divide-gray-100 dark:divide-slate-700 max-h-72 overflow-y-auto"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: 排煙法規設計 / 風管壓損 / 風機馬力 ==================== -->
+        <section id="tab-design" class="tab-content space-y-4">
+
+            <!-- A. 法定排煙量速算 -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-red-700 text-white p-4">
+                    <h2 class="font-bold"><i class="fa-solid fa-scale-balanced mr-2"></i>1. 法定排煙量速算 (設置標準 §188、§189)</h2>
+                    <p class="text-[11px] text-red-100 mt-0.5">計算最低法定排煙量，並可一鍵串聯下方風管、壓損與風機馬力計算</p>
+                </div>
+                <div class="p-4 space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">排煙場所類型</label>
+                        <select id="design-type" onchange="calcDesign()" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none">
+                            <option value="room1">居室 — 單一防煙區劃 (≥ 120 CMM 且 ≥ 面積×1)</option>
+                            <option value="room2">居室 — 二個以上防煙區劃 (≥ 240 CMM 且 ≥ 最大區×2)</option>
+                            <option value="stair1">特別安全梯排煙室 / 緊急昇降機間 — 單獨 (≥ 4 m³/s = 240 CMM)</option>
+                            <option value="stair2">特別安全梯排煙室與緊急昇降機間 — 兼用 (≥ 6 m³/s = 360 CMM)</option>
+                            <option value="underground">地下建築物地下通道 (≥ 600 CMM)</option>
+                        </select>
                     </div>
 
-                    <div class="flex gap-4 mb-6">
-                        <div class="w-1/2">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">馬力 (HP)</label>
-                            <select id="motor-hp" onchange="lookupMotor()" class="w-full p-3 bg-gray-50 border border-gray-300 rounded-lg outline-none">
-                                <option value="1">1 HP</option>
-                                <option value="2">2 HP</option>
-                                <option value="3">3 HP</option>
-                                <option value="5" selected>5 HP</option>
-                                <option value="7.5">7.5 HP</option>
-                                <option value="10">10 HP</option>
-                                <option value="15">15 HP</option>
-                                <option value="20">20 HP</option>
-                                <option value="25">25 HP</option>
-                                <option value="30">30 HP</option>
-                                <option value="35">35 HP</option>
-                                <option value="40">40 HP</option>
-                                <option value="50">50 HP</option>
+                    <div id="design-area-wrap">
+                        <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">防煙區劃樓地板面積 (m²) <span class="font-normal text-gray-400">※一般上限 500 m²</span></label>
+                        <input type="number" inputmode="decimal" min="0" id="design-area" value="150" oninput="calcDesign()" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center text-base font-bold outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+
+                    <div class="bg-red-50 dark:bg-red-950/40 p-3.5 rounded-xl border border-red-100 dark:border-red-900 flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <div class="text-xs text-red-700 dark:text-red-300 font-bold">法定最低排煙量</div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="design-req-cmm" class="text-3xl font-bold text-red-800 dark:text-red-200">150</span>
+                                <span class="text-xs text-red-600 dark:text-red-300 font-bold">CMM (<span id="design-req-cms">2.50</span> m³/s)</span>
+                            </div>
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">最小排煙口有效開口 (10m/s基準): <strong id="design-min-open" class="text-gray-800 dark:text-white">0.25</strong> m²</div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <button onclick="applyDesignToDuctCalc()" class="bg-red-700 hover:bg-red-800 text-white text-xs px-3 py-1.5 rounded-lg font-bold transition-colors">
+                                一鍵串聯風管/壓損/馬力 ↓
+                            </button>
+                            <button onclick="applyDesignToAirTarget()" class="bg-white dark:bg-slate-800 hover:bg-red-100 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 text-xs px-3 py-1.5 rounded-lg font-bold transition-colors">
+                                設為實測驗收目標 →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. 風管尺寸反推與風速檢核 -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-slate-800 text-white p-3.5 flex justify-between items-center">
+                    <h3 class="font-bold text-sm"><i class="fa-solid fa-up-right-and-down-left-from-center mr-1.5"></i>2. 風管尺寸反算 & 風速檢核</h3>
+                    <span class="text-[10px] text-slate-300">建議：主幹管 ≤ 15 m/s、排煙口 ≤ 10 m/s</span>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">排煙風量 (CMM)</label>
+                            <input type="number" inputmode="decimal" min="0" id="ds-cmm" value="240" oninput="calcDuctSizing()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">目標風速 (m/s)</label>
+                            <input type="number" inputmode="decimal" min="1" id="ds-vel" value="12" oninput="calcDuctSizing()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">限制高度 H (cm)</label>
+                            <input type="number" inputmode="decimal" min="10" id="ds-h" value="40" oninput="calcDuctSizing()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div class="sub-surface bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                        <div class="space-y-1">
+                            <div class="text-xs text-gray-500 dark:text-gray-400">建議矩形風管尺寸 (5cm模數進位)</div>
+                            <div class="text-2xl font-bold text-slate-800 dark:text-white">
+                                <span id="ds-res-w">85</span> × <span id="ds-res-h">40</span> <span class="text-sm font-normal text-gray-500">cm</span>
+                            </div>
+                            <div class="text-xs text-gray-600 dark:text-gray-300">
+                                實際管內風速: <strong id="ds-actual-vel" class="text-blue-700 dark:text-blue-400">11.76</strong> m/s
+                                <span id="ds-vel-badge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">適中</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <button onclick="sendSizingToSP()" class="bg-purple-700 hover:bg-purple-800 text-white text-xs px-3 py-1.5 rounded-lg font-bold transition-colors">
+                                帶入下方壓損計算 ↓
+                            </button>
+                            <button onclick="sendSizingToDuctTab()" class="bg-slate-800 hover:bg-black text-white text-xs px-3 py-1.5 rounded-lg font-bold transition-colors">
+                                帶入鐵皮叫料 →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- C. 風管靜壓/壓損計算器 (Ver 5.0 重大新功能!) -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-purple-800 text-white p-3.5 flex justify-between items-center">
+                    <h3 class="font-bold text-sm"><i class="fa-solid fa-gauge-high mr-1.5"></i>3. 風管沿程與局部壓損 (靜壓 SP 估算)</h3>
+                    <span class="text-[10px] text-purple-200">Darcy-Weisbach 鍍鋅管 ε=0.15mm</span>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">風量 (CMM)</label>
+                            <input type="number" inputmode="decimal" min="0" id="sp-cmm" value="240" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">風管寬 W (cm)</label>
+                            <input type="number" inputmode="decimal" min="10" id="sp-w" value="85" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">風管高 H (cm)</label>
+                            <input type="number" inputmode="decimal" min="10" id="sp-h" value="40" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">最長路徑 L (M)</label>
+                            <input type="number" inputmode="decimal" min="0" id="sp-len" value="45" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">90°彎頭 (個)</label>
+                            <input type="number" inputmode="numeric" min="0" id="sp-elbows" value="4" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">三通/變徑 (個)</label>
+                            <input type="number" inputmode="numeric" min="0" id="sp-tees" value="2" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">閘門/排煙口壓損(mmAq)</label>
+                            <input type="number" inputmode="decimal" min="0" id="sp-damper" value="8" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">排氣百葉/餘裕(%)</label>
+                            <input type="number" inputmode="decimal" min="0" id="sp-margin" value="15" oninput="calcPressureDrop()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                    </div>
+
+                    <div class="bg-purple-50 dark:bg-purple-950/40 p-3.5 rounded-xl border border-purple-200 dark:border-purple-900 flex flex-wrap justify-between items-center gap-3">
+                        <div class="space-y-0.5">
+                            <div class="text-xs text-purple-800 dark:text-purple-300 font-bold">估算系統總靜壓 (SP)</div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="sp-total-mmaq" class="text-2xl font-bold text-purple-900 dark:text-purple-100">0.0</span>
+                                <span class="text-xs font-bold text-purple-700 dark:text-purple-300">mmAq (<span id="sp-total-pa">0</span> Pa)</span>
+                            </div>
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400">
+                                直管 <strong id="sp-straight-loss">0.0</strong> + 管件 <strong id="sp-fitting-loss">0.0</strong> + 設備 <strong id="sp-equip-loss">0.0</strong> mmAq (單位摩阻 <span id="sp-unit-loss">0.00</span> mmAq/m)
+                            </div>
+                        </div>
+                        <button onclick="sendSPToFanHP()" class="bg-purple-700 hover:bg-purple-800 text-white text-xs px-3 py-2 rounded-lg font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-fan"></i> 帶入風機馬力 ↓
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- D. 排煙風機馬力估算 -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-emerald-700 text-white p-3.5 flex justify-between items-center">
+                    <h3 class="font-bold text-sm"><i class="fa-solid fa-fan mr-1.5"></i>4. 排煙風機馬力 (HP) 估算</h3>
+                    <span class="text-[10px] text-emerald-100">kW = Q × SP / (6120 × η)</span>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">風量 (CMM)</label>
+                            <input type="number" inputmode="decimal" min="0" id="fan-cmm" value="240" oninput="calcFanHP()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">靜壓 SP (mmAq)</label>
+                            <input type="number" inputmode="decimal" min="0" id="fan-sp" value="50" oninput="calcFanHP()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">風機效率 (%)</label>
+                            <input type="number" inputmode="decimal" min="10" max="95" id="fan-eff" value="60" oninput="calcFanHP()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">安全餘裕係數</label>
+                            <input type="number" inputmode="decimal" min="1" max="2" step="0.05" id="fan-sf" value="1.15" oninput="calcFanHP()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm">
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-gray-500 dark:text-gray-400">
+                        <span>常用靜壓快選:</span>
+                        <button onclick="setFanSP(30)" class="px-2 py-0.5 bg-gray-100 dark:bg-slate-800 rounded hover:bg-emerald-100">30 mmAq</button>
+                        <button onclick="setFanSP(50)" class="px-2 py-0.5 bg-gray-100 dark:bg-slate-800 rounded hover:bg-emerald-100">50 mmAq</button>
+                        <button onclick="setFanSP(75)" class="px-2 py-0.5 bg-gray-100 dark:bg-slate-800 rounded hover:bg-emerald-100">75 mmAq</button>
+                        <button onclick="setFanSP(100)" class="px-2 py-0.5 bg-gray-100 dark:bg-slate-800 rounded hover:bg-emerald-100">100 mmAq</button>
+                    </div>
+
+                    <div class="bg-emerald-50 dark:bg-emerald-950/40 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900 flex flex-wrap justify-between items-center gap-3">
+                        <div>
+                            <div class="text-xs text-emerald-700 dark:text-emerald-300 font-bold">估算所需軸動力 / 建議標準馬達</div>
+                            <div class="flex items-baseline gap-2 mt-0.5">
+                                <span id="fan-rec-hp" class="text-2xl font-bold text-emerald-900 dark:text-emerald-100">7.5 HP</span>
+                                <span class="text-xs text-emerald-700 dark:text-emerald-300">(計算值 <span id="fan-calc-hp">5.04</span> HP / <span id="fan-calc-kw">3.27</span> kW)</span>
+                            </div>
+                        </div>
+                        <button onclick="sendFanHPToMotor()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs px-3 py-2 rounded-lg font-bold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt"></i> 帶入馬達配線與壓降 →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: 馬達電氣 + 電壓降檢核 + 緊急發電機 ==================== -->
+        <section id="tab-motor" class="tab-content space-y-4">
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-amber-600 text-white p-4">
+                    <h2 class="font-bold"><i class="fa-solid fa-bolt mr-2"></i>馬達配線、壓降檢核 & 緊急發電機估算</h2>
+                    <p class="text-[11px] text-amber-100 mt-0.5">依據《用戶用電設備裝置規則》表258-3、§202 (×1.25)、§9 (壓降≤3%)、表93-2</p>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-4">
+                    <!-- 啟動方式 & 線材選擇 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg border border-amber-200 dark:border-amber-900">
+                            <div class="text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1.5 px-1">啟動方式</div>
+                            <div class="grid grid-cols-3 gap-1">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="start-method" value="dol" checked onchange="lookupMotor()" class="peer sr-only">
+                                    <div class="text-center py-1.5 px-1 rounded text-[11px] font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition-all">直接啟動</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="start-method" value="yd" onchange="lookupMotor()" class="peer sr-only">
+                                    <div class="text-center py-1.5 px-1 rounded text-[11px] font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition-all">Y-△ 啟動</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="start-method" value="vfd" onchange="lookupMotor()" class="peer sr-only">
+                                    <div class="text-center py-1.5 px-1 rounded text-[11px] font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition-all">變頻/軟啟</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 dark:bg-blue-950/30 p-2 rounded-lg border border-blue-200 dark:border-blue-900">
+                            <div class="text-[11px] font-bold text-blue-800 dark:text-blue-300 mb-1.5 px-1">導線絕緣材質</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="wire-type" value="xlpe" checked onchange="lookupMotor()" class="peer sr-only">
+                                    <div class="text-center py-1.5 px-2 rounded text-xs font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">XLPE 90°C (耐熱)</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="wire-type" value="pvc" onchange="lookupMotor()" class="peer sr-only">
+                                    <div class="text-center py-1.5 px-2 rounded text-xs font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">PVC 60°C (一般)</div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 馬力、電壓、配線長度 -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">馬力 (HP/kW)</label>
+                            <select id="motor-hp" onchange="lookupMotor()" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg font-bold text-sm outline-none">
+                                <option value="0.5">0.5 HP (0.37kW)</option>
+                                <option value="1">1 HP (0.75kW)</option>
+                                <option value="2">2 HP (1.5kW)</option>
+                                <option value="3">3 HP (2.2kW)</option>
+                                <option value="5" selected>5 HP (3.7kW)</option>
+                                <option value="7.5">7.5 HP (5.5kW)</option>
+                                <option value="10">10 HP (7.5kW)</option>
+                                <option value="15">15 HP (11kW)</option>
+                                <option value="20">20 HP (15kW)</option>
+                                <option value="25">25 HP (18.5kW)</option>
+                                <option value="30">30 HP (22kW)</option>
+                                <option value="40">40 HP (30kW)</option>
+                                <option value="50">50 HP (37kW)</option>
+                                <option value="60">60 HP (45kW)</option>
+                                <option value="75">75 HP (55kW)</option>
+                                <option value="100">100 HP (75kW)</option>
                             </select>
                         </div>
-                        <div class="w-1/2">
-                            <label class="block text-xs font-bold text-gray-500 mb-1">電壓 (V)</label>
-                            <select id="motor-v" onchange="lookupMotor()" class="w-full p-3 bg-gray-50 border border-gray-300 rounded-lg outline-none">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">三相電壓 (V)</label>
+                            <select id="motor-v" onchange="lookupMotor()" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg font-bold text-sm outline-none">
                                 <option value="220">3相 220V</option>
                                 <option value="380">3相 380V</option>
                                 <option value="440">3相 440V</option>
                             </select>
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">單程配線長 (M)</label>
+                            <input type="number" inputmode="decimal" min="0" id="motor-len" value="35" oninput="lookupMotor()" placeholder="35" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg text-center font-bold text-sm outline-none">
+                        </div>
                     </div>
 
-                    <div class="bg-white rounded-xl border-2 border-yellow-400 text-center relative overflow-hidden">
-                        <div class="bg-yellow-400 text-yellow-900 text-xs font-bold py-1">計算結果</div>
-                        <div class="p-4 space-y-4">
-                            <!-- Main Current -->
-                            <div>
-                                <div class="text-xs text-gray-500 mb-1">主回路/滿載電流 (Main)</div>
-                                <div class="flex justify-center items-baseline gap-2">
-                                    <span id="motor-amp" class="text-4xl font-bold text-gray-800">--</span>
-                                    <span class="text-sm text-gray-600 font-medium">A</span>
+                    <!-- Y-△ 6線同管折減開關 -->
+                    <div id="yd-derate-box" class="hidden bg-blue-50/70 dark:bg-blue-950/40 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 text-xs">
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-blue-900 dark:text-blue-200 font-medium">
+                            <input type="checkbox" id="yd-same-conduit" checked onchange="lookupMotor()" class="w-4 h-4 accent-blue-600 rounded">
+                            <span>二次側 6 條馬達線共穿同一導線管 (依法規計入 0.80 載流折減)</span>
+                        </label>
+                    </div>
+
+                    <!-- 電流結果 -->
+                    <div class="card-surface bg-white rounded-xl border-2 border-amber-400 text-center overflow-hidden">
+                        <div class="bg-amber-400 text-amber-950 text-xs font-bold py-1">法定滿載電流與設計電流</div>
+                        <div class="p-3.5 grid grid-cols-2 divide-x divide-gray-200 dark:divide-slate-700">
+                            <div class="pr-2">
+                                <div class="text-xs text-gray-500 dark:text-gray-400 mb-0.5">法規滿載電流 (FLA)</div>
+                                <div class="flex justify-center items-baseline gap-1">
+                                    <span id="motor-amp" class="text-3xl font-bold text-gray-800 dark:text-white">--</span>
+                                    <span class="text-xs text-gray-500 font-bold">A</span>
                                 </div>
                             </div>
-
-                            <!-- YD Secondary Current (Hidden by default) -->
-                            <div id="motor-yd-sec" class="hidden pt-2 border-t border-dashed border-gray-200">
-                                <div class="text-xs text-blue-600 mb-1 font-bold">Y-△ 二次側電流 (Phase)</div>
-                                <div class="flex justify-center items-baseline gap-2">
-                                    <span id="motor-amp-sec" class="text-2xl font-bold text-blue-700">--</span>
-                                    <span class="text-xs text-blue-500 font-medium">A</span>
+                            <div class="pl-2">
+                                <div class="text-xs text-amber-700 dark:text-amber-400 font-bold mb-0.5">導線最低安培容量 (×1.25)</div>
+                                <div class="flex justify-center items-baseline gap-1">
+                                    <span id="motor-amp-125" class="text-3xl font-bold text-amber-700 dark:text-amber-300">--</span>
+                                    <span class="text-xs text-amber-600 font-bold">A</span>
                                 </div>
-                                <div class="text-[10px] text-gray-400 mt-1">(電流約為主回路的 58%)</div>
+                            </div>
+                        </div>
+
+                        <div id="motor-yd-sec" class="hidden bg-blue-50 dark:bg-blue-950/50 py-2 px-4 border-t border-blue-200 dark:border-blue-800 flex justify-around items-center text-xs">
+                            <div>
+                                <span class="text-blue-700 dark:text-blue-300 font-bold">二次側相電流 (I/√3):</span>
+                                <strong id="motor-amp-sec" class="text-base text-blue-900 dark:text-blue-100 ml-1">--</strong> A
+                            </div>
+                            <div>
+                                <span class="text-blue-700 dark:text-blue-300 font-bold">折減後選線基準:</span>
+                                <strong id="motor-amp-sec-req" class="text-base text-blue-900 dark:text-blue-100 ml-1">--</strong> A
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                        <p class="text-xs text-gray-500 mb-2">
-                            <i class="fa-solid fa-screwdriver-wrench mr-1"></i>
-                            <span id="wire-label">建議線徑 (3條主線)：</span>
-                        </p>
-                        <div id="motor-wire" class="text-lg font-bold text-gray-800">
-                            --
+                    <!-- 線徑與壓降檢核 (Ver 5.0 重大升級) -->
+                    <div class="space-y-2.5">
+                        <div class="sub-surface p-3.5 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="text-xs text-gray-600 dark:text-gray-300 font-bold">
+                                        <i class="fa-solid fa-plug text-amber-600 mr-1"></i>
+                                        <span id="wire-primary-label">建議主線線徑 (3條)</span>
+                                    </div>
+                                    <div id="motor-wire-primary-cap" class="text-[11px] text-gray-400 mt-0.5">--</div>
+                                </div>
+                                <div id="motor-wire-primary" class="text-xl font-bold text-gray-900 dark:text-white">--</div>
+                            </div>
+
+                            <!-- 壓降自動檢核結果列 -->
+                            <div id="motor-vdrop-box" class="p-2.5 rounded-lg text-xs flex flex-wrap justify-between items-center gap-1 border">
+                                <span id="motor-vdrop-status" class="font-bold">--</span>
+                                <span id="motor-vdrop-detail" class="font-mono">--</span>
+                            </div>
+                        </div>
+
+                        <div id="motor-wire-sec-card" class="hidden p-3.5 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800 flex justify-between items-center">
+                            <div>
+                                <div class="text-xs text-blue-800 dark:text-blue-200 font-bold">
+                                    <i class="fa-solid fa-diagram-project text-blue-600 mr-1"></i>
+                                    二次側馬達線 (啟動盤→馬達，6條)
+                                </div>
+                                <div id="motor-wire-sec-cap" class="text-[11px] text-blue-600 dark:text-blue-400 mt-0.5">--</div>
+                            </div>
+                            <div id="motor-wire-sec" class="text-xl font-bold text-blue-900 dark:text-blue-100">--</div>
+                        </div>
+                    </div>
+
+                    <!-- NFB / TH-RY / 接地線 / 緊急發電機容量 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                        <div class="sub-surface bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400 font-bold">建議 NFB</div>
+                            <div id="motor-nfb" class="text-base font-bold text-slate-800 dark:text-white mt-0.5">--</div>
+                            <div class="text-[10px] text-gray-400">反時限參考</div>
+                        </div>
+                        <div class="sub-surface bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400 font-bold">積熱電驛 TH-RY</div>
+                            <div id="motor-thry" class="text-base font-bold text-slate-800 dark:text-white mt-0.5">--</div>
+                            <div id="motor-thry-note" class="text-[10px] text-gray-400">過載整定</div>
+                        </div>
+                        <div class="bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-xl border border-emerald-200 dark:border-emerald-900">
+                            <div class="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">設備接地線 (E)</div>
+                            <div id="motor-ground" class="text-base font-bold text-emerald-800 dark:text-emerald-200 mt-0.5">--</div>
+                            <div class="text-[10px] text-emerald-600 dark:text-emerald-400">表93-2 銅線</div>
+                        </div>
+                        <div class="bg-rose-50 dark:bg-rose-950/30 p-3 rounded-xl border border-rose-200 dark:border-rose-900">
+                            <div class="text-[11px] text-rose-700 dark:text-rose-300 font-bold">緊急發電機預估</div>
+                            <div id="motor-gen-kva" class="text-base font-bold text-rose-800 dark:text-rose-200 mt-0.5">--</div>
+                            <div id="motor-gen-note" class="text-[10px] text-rose-600 dark:text-rose-400">含啟動衝擊</div>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-gray-400 leading-relaxed">
+                        <i class="fa-solid fa-circle-info mr-1"></i>
+                        壓降公式：ΔV = √3 × L × I × (R·cosθ + X·sinθ) / 1000（以 cosθ = 0.85、60Hz 銅線工作溫度阻抗計算）。緊急發電機容量為單台馬達獨立啟動保守估算參考，實際設計須依電機技師簽證與負載表為準。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 6: 自然排煙窗計算 / 法規速查 / 專案備份與報表 ==================== -->
+        <section id="tab-ref" class="tab-content space-y-4">
+
+            <!-- 自然排煙有效開口面積計算機 (設置標準 §188 + 消防署 45° 公式) -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-teal-700 text-white p-4">
+                    <h2 class="font-bold"><i class="fa-solid fa-window-maximize mr-2"></i>自然排煙窗有效開口計算機 (§188)</h2>
+                    <p class="text-[11px] text-teal-100 mt-0.5">檢核天花板下 80cm 範圍內有效開口是否 ≥ 防煙區劃面積 2%，含外推/旋轉窗角度折減</p>
+                </div>
+                <div class="p-4 space-y-3.5">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">防煙區劃面積 (m²)</label>
+                            <input type="number" inputmode="decimal" min="0" id="nat-room-area" value="200" oninput="calcNaturalVent()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">窗寬 W (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" id="nat-win-w" value="120" oninput="calcNaturalVent()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">80cm內有效高 H (cm)</label>
+                            <input type="number" inputmode="decimal" min="0" max="80" id="nat-win-h" value="60" oninput="calcNaturalVent()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">相同窗扇數 (扇)</label>
+                            <input type="number" inputmode="numeric" min="1" id="nat-win-qty" value="6" oninput="calcNaturalVent()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">窗戶型式</label>
+                            <select id="nat-win-type" onchange="calcNaturalVent()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-xs outline-none">
+                                <option value="tilt">外推窗 / 旋轉窗 / 百葉窗 (依開啟角度 α 折減)</option>
+                                <option value="slide">橫拉窗 / 上下推拉窗 (以實際淨開口面積計)</option>
+                            </select>
+                        </div>
+                        <div id="nat-angle-wrap">
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">開啟角度 α (度) <span class="font-normal text-gray-400">※≥45°取100%，&lt;45°取 α/45</span></label>
+                            <input type="number" inputmode="decimal" min="0" max="90" id="nat-win-angle" value="45" oninput="calcNaturalVent()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-center text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div id="nat-res-box" class="p-3.5 rounded-xl border space-y-1.5 text-xs">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <span class="font-bold">總有效開口面積 S₀：</span>
+                                <strong id="nat-eff-area" class="text-xl">4.32</strong> m²
+                                <span class="opacity-75">(需 ≥ <strong id="nat-req-area">4.00</strong> m²)</span>
+                            </div>
+                            <span id="nat-pass-badge" class="px-2.5 py-1 rounded-full font-bold text-xs">--</span>
+                        </div>
+                        <div id="nat-detail-msg" class="text-[11px] opacity-80">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 專案資訊、PDF列印報表、JSON備份還原 -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-indigo-800 text-white p-4">
+                    <h2 class="font-bold"><i class="fa-solid fa-file-contract mr-2"></i>工程報表輸出 & 專案資料備份</h2>
+                    <p class="text-[11px] text-indigo-200 mt-0.5">填寫案場資訊後可一鍵列印 PDF 檢討報告，或備份 JSON 傳給同事還原</p>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">案場 / 工程名稱</label>
+                            <input type="text" id="proj-name" oninput="saveProjectMeta()" placeholder="例: XX大樓消防排煙工程" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">承辦 / 檢測人員</label>
+                            <input type="text" id="proj-eng" oninput="saveProjectMeta()" placeholder="例: 吳啓仲" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">日期</label>
+                            <input type="date" id="proj-date" onchange="saveProjectMeta()" class="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-xs">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                        <button onclick="openPrintReport()" class="bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-print"></i> 列印 / 另存 PDF 報告
+                        </button>
+                        <button onclick="exportProjectJSON()" class="bg-slate-700 hover:bg-slate-800 text-white py-2.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-download"></i> 匯出專案備份 (.json)
+                        </button>
+                        <label class="bg-white dark:bg-slate-800 hover:bg-gray-50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 py-2.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                            <i class="fa-solid fa-upload"></i> 還原專案備份 (.json)
+                            <input type="file" accept=".json" onchange="importProjectJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 台灣消防排煙重點法規速查表 -->
+            <div class="card-surface bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-slate-100 dark:bg-slate-800 p-3.5 border-b border-gray-200 dark:border-slate-700">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm"><i class="fa-solid fa-gavel mr-1.5 text-amber-600"></i>台灣消防排煙核心法規速查表</h3>
+                </div>
+                <div class="p-4 text-xs space-y-2.5 text-gray-700 dark:text-gray-300 leading-relaxed">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="sub-surface bg-gray-50 p-3 rounded-lg border border-gray-200">
+                            <div class="font-bold text-red-700 dark:text-red-400 mb-1">居室排煙（設置標準 §188）</div>
+                            <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                                <li>防煙區劃：每層樓地板每 <strong>500 m²</strong> 以內區劃，防煙垂壁下垂 <strong>50 cm</strong> 以上。</li>
+                                <li>排煙口位置：天花板下方 <strong>80 cm</strong> 內，距區劃任一點水平距離 <strong>30 m</strong> 以下。</li>
+                                <li>單一區劃：≥ <strong>120 CMM</strong> 且 ≥ 面積 × 1 CMM/m²。</li>
+                                <li>二區以上：≥ <strong>240 CMM</strong> 且 ≥ 最大區 × 2 CMM/m²。</li>
+                                <li>自然排煙：有效開口 ≥ 防煙區劃面積 <strong>2%</strong>。</li>
+                            </ul>
+                        </div>
+                        <div class="sub-surface bg-gray-50 p-3 rounded-lg border border-gray-200">
+                            <div class="font-bold text-blue-700 dark:text-blue-400 mb-1">特別安全梯 / 昇降機間排煙室（§189）</div>
+                            <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+                                <li>單獨排煙室：排煙量與進風量 ≥ <strong>4 m³/s (240 CMM)</strong>。</li>
+                                <li>特別安全梯與緊急昇降機間兼用：≥ <strong>6 m³/s (360 CMM)</strong>。</li>
+                                <li>緊急電源：排煙機須接緊急電源，連續供電 <strong>30 分鐘</strong> 以上。</li>
+                                <li>風管材質：須為不燃材料；貫穿防火區劃須設合格防火閘門 (FD/FSD)。</li>
+                                <li>公共工程排煙風管 (第13912章)：常用 <strong>1.6mm</strong> 鍍鋅鋼板 (SGCC Z27)。</li>
+                            </ul>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-    </div>
+    </main>
+
+    <!-- 列印專用 PDF 報表容器 -->
+    <div id="print-report-sheet"></div>
 
     <script>
-        // --- Tab System ---
+        // ==================== 共用工具與深色模式 ====================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2300);
+        }
+
+        function initDarkMode() {
+            try {
+                if (localStorage.getItem('fire_calc_dark') === '1') {
+                    document.documentElement.classList.add('dark');
+                    document.getElementById('dark-mode-icon').className = 'fa-solid fa-sun text-amber-300';
+                }
+            } catch (e) {}
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.getElementById('dark-mode-icon').className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon';
+            try { localStorage.setItem('fire_calc_dark', isDark ? '1' : '0'); } catch (e) {}
+            showToast(isDark ? '已切換深色機房模式' : '已切換日間明亮模式');
+        }
+
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            
-            document.querySelectorAll('.tab-btn').forEach(el => {
-                el.classList.remove('active', 'bg-blue-600', 'text-white', 'border-blue-600');
-                el.classList.add('bg-white', 'text-gray-500', 'border-gray-200');
-            });
-            const activeBtn = document.getElementById('btn-' + tabId);
-            activeBtn.classList.remove('bg-white', 'text-gray-500', 'border-gray-200');
-            activeBtn.classList.add('active');
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('btn-' + tabId).classList.add('active');
         }
 
-        // --- 1. Dimension Logic ---
+        // ==================== TAB 1: 尺寸與相當直徑 ====================
         let dimUnit = 'cm';
         function setDimUnit(unit) {
             dimUnit = unit;
-            document.querySelectorAll('#tab-dim button').forEach(b => {
-                b.className = 'px-2 py-1 text-xs rounded transition-colors';
+            document.querySelectorAll('.dim-unit-btn').forEach(b => {
+                b.className = 'dim-unit-btn px-2.5 py-1 text-xs rounded text-gray-600 dark:text-gray-300 hover:bg-blue-50 transition-colors';
             });
-            const btn = document.getElementById(`dim-btn-${unit}`);
-            btn.className = 'px-2 py-1 text-xs rounded bg-blue-600 text-white shadow-sm';
+            document.getElementById(`dim-btn-${unit}`).className = 'dim-unit-btn px-2.5 py-1 text-xs rounded bg-blue-600 text-white shadow-sm transition-colors';
             calcDim();
         }
 
         function calcDim() {
-            const w = parseFloat(document.getElementById('dim-w').value) || 0;
-            const d = parseFloat(document.getElementById('dim-d').value) || 0;
-            const l = parseFloat(document.getElementById('dim-l').value) || 0;
-            
-            let factor = 1;
-            if(dimUnit === 'mm') factor = 0.001;
-            if(dimUnit === 'cm') factor = 0.01;
-            
-            const wM = w * factor;
-            const dM = d * factor;
-            const lM = l * factor;
-
-            const sum = wM + dM + lM;
+            const w = Math.max(0, parseFloat(document.getElementById('dim-w').value) || 0);
+            const d = Math.max(0, parseFloat(document.getElementById('dim-d').value) || 0);
+            const l = Math.max(0, parseFloat(document.getElementById('dim-l').value) || 0);
+            const factor = dimUnit === 'mm' ? 0.001 : (dimUnit === 'cm' ? 0.01 : 1);
+            const wM = w * factor, dM = d * factor, lM = l * factor;
             const cbm = wM * dM * lM;
 
-            document.getElementById('dim-res-sum').innerText = sum.toFixed(3);
+            document.getElementById('dim-res-sum').innerText = (wM + dM + lM).toFixed(3);
             document.getElementById('dim-res-cbm').innerText = cbm.toFixed(3);
+            document.getElementById('dim-res-cuft').innerText = (cbm * 35.3147).toFixed(1);
         }
 
         function resetDim() {
@@ -419,299 +1171,1074 @@
             calcDim();
         }
 
-        // --- 2. Duct Logic ---
+        function calcEqDia() {
+            const w = Math.max(0, parseFloat(document.getElementById('eq-w').value) || 0);
+            const h = Math.max(0, parseFloat(document.getElementById('eq-h').value) || 0);
+            if (w <= 0 || h <= 0) {
+                document.getElementById('eq-dia-cm').innerText = '0.0';
+                document.getElementById('eq-dia-inch').innerText = '0.0';
+                document.getElementById('eq-dia-mm').innerText = '0';
+                document.getElementById('eq-ratio').innerText = '--';
+                document.getElementById('eq-ratio-tip').innerText = '建議 ≤ 4:1 減少風阻';
+                document.getElementById('eq-ratio-tip').className = 'text-[10px] text-gray-400';
+                return;
+            }
+            const deCm = 1.30 * Math.pow(w * h, 0.625) / Math.pow(w + h, 0.25);
+            const ratio = Math.max(w, h) / Math.min(w, h);
+            document.getElementById('eq-dia-cm').innerText = deCm.toFixed(1);
+            document.getElementById('eq-dia-inch').innerText = (deCm / 2.54).toFixed(1);
+            document.getElementById('eq-dia-mm').innerText = Math.round(deCm * 10);
+            document.getElementById('eq-ratio').innerText = ratio.toFixed(2) + ' : 1';
+            const tipEl = document.getElementById('eq-ratio-tip');
+            if (ratio > 4) {
+                tipEl.innerText = '長寬比偏大 (>4:1)，壓損較高';
+                tipEl.className = 'text-[10px] text-red-500 font-bold';
+            } else {
+                tipEl.innerText = '比例良好 (≤ 4:1)';
+                tipEl.className = 'text-[10px] text-emerald-600 font-medium';
+            }
+        }
+
+        // ==================== TAB 2: 風管鐵皮與管件叫料 ====================
+        const DUCT_STORAGE_KEY = 'fire_smoke_duct_list_v5';
+        let ductShape = 'rect'; // rect | round | elbow | trans
         let ductList = [];
 
-        function getGauge(sizeCm) {
-            // sizeCm is the max dimension of W or H
+        const GAUGE_THICKNESS_MM = { '1.6mm': 1.6, '#18': 1.2, '#20': 1.0, '#22': 0.8, '#24': 0.6, '#26': 0.5 };
+
+        function loadDuctList() {
+            try {
+                const raw = localStorage.getItem(DUCT_STORAGE_KEY) || localStorage.getItem('fire_smoke_duct_list_v4');
+                if (raw) ductList = JSON.parse(raw);
+            } catch (e) { ductList = []; }
+            renderDuctList();
+        }
+
+        function saveDuctList() {
+            try { localStorage.setItem(DUCT_STORAGE_KEY, JSON.stringify(ductList)); } catch (e) {}
+        }
+
+        function setDuctShape(shape) {
+            ductShape = shape;
+            ['rect', 'round', 'elbow', 'trans'].forEach(s => {
+                const btn = document.getElementById(`duct-shape-${s}`);
+                const inp = document.getElementById(`duct-input-${s}`);
+                if (s === shape) {
+                    btn.className = 'px-2 py-1 rounded bg-white text-gray-900 font-bold';
+                    inp.classList.remove('hidden');
+                } else {
+                    btn.className = 'px-2 py-1 rounded text-gray-300 hover:text-white';
+                    inp.classList.add('hidden');
+                }
+            });
+            calcDuctSingle();
+        }
+
+        function getAutoGauge(sizeCm, std) {
             const sizeMm = sizeCm * 10;
-            if (sizeMm <= 750) return "#26~#24 (0.5/0.6)";
-            if (sizeMm <= 1500) return "#22 (0.8)";
-            if (sizeMm <= 2250) return "#20 (1.0)";
-            return "#18 (1.2)";
+            if (std === 'fire') {
+                if (sizeMm <= 750) return { code: '#20', label: '#20 (1.0mm)', note: '※公共工程排煙常規範 1.6mm' };
+                if (sizeMm <= 1500) return { code: '#18', label: '#18 (1.2mm)', note: '※建議加裝角鐵補強' };
+                return { code: '1.6mm', label: '1.6mm 厚板', note: '※公共工程消防排煙標準' };
+            } else {
+                if (sizeMm <= 300) return { code: '#26', label: '#26 (0.5mm)', note: '(一般低壓空調)' };
+                if (sizeMm <= 750) return { code: '#24', label: '#24 (0.6mm)', note: '(一般空調)' };
+                if (sizeMm <= 1500) return { code: '#22', label: '#22 (0.8mm)', note: '(一般空調)' };
+                if (sizeMm <= 2250) return { code: '#20', label: '#20 (1.0mm)', note: '(一般空調)' };
+                return { code: '#18', label: '#18 (1.2mm)', note: '(一般空調)' };
+            }
+        }
+
+        function getFlangeRef(sizeCm) {
+            const mm = sizeCm * 10;
+            if (mm <= 800) return '25×25×3mm 角鐵法蘭｜吊桿 ≥ 3/8" (Ø9.5mm)';
+            if (mm <= 1250) return '30×30×4mm 角鐵法蘭｜吊桿 ≥ 3/8"｜槽鋼支撐';
+            if (mm <= 1500) return '30×30×4mm 法蘭 + 中間補強角鐵 (間距≤625mm)';
+            return '40×40×4mm ~ 50×50×5mm 法蘭 + 中間補強｜吊桿 ≥ 1/2"';
+        }
+
+        function getCurrentDuctCalc() {
+            const std = document.querySelector('input[name="duct-std"]:checked').value;
+            const override = document.getElementById('duct-gauge-override').value;
+            const loss = Math.max(0, parseFloat(document.getElementById('duct-loss').value) || 0);
+            const qty = Math.max(1, parseInt(document.getElementById('duct-qty').value) || 1);
+
+            let maxDim = 0, rawAreaOne = 0, dimText = '', lenText = '';
+            if (ductShape === 'rect') {
+                const w = Math.max(0, parseFloat(document.getElementById('duct-w').value) || 0);
+                const h = Math.max(0, parseFloat(document.getElementById('duct-h').value) || 0);
+                const l = Math.max(0, parseFloat(document.getElementById('duct-l').value) || 0);
+                maxDim = Math.max(w, h);
+                if (w > 0 && h > 0 && l > 0) rawAreaOne = ((w + h) * 2 / 100) * l;
+                dimText = `方管 ${w}×${h}cm`;
+                lenText = `${l}M`;
+            } else if (ductShape === 'round') {
+                const d = Math.max(0, parseFloat(document.getElementById('duct-d').value) || 0);
+                const l = Math.max(0, parseFloat(document.getElementById('duct-l-round').value) || 0);
+                maxDim = d;
+                if (d > 0 && l > 0) rawAreaOne = (Math.PI * d / 100) * l;
+                dimText = `圓管 Ø${d}cm`;
+                lenText = `${l}M`;
+            } else if (ductShape === 'elbow') {
+                const w = Math.max(0, parseFloat(document.getElementById('duct-ew').value) || 0);
+                const h = Math.max(0, parseFloat(document.getElementById('duct-eh').value) || 0);
+                const r = Math.max(0, parseFloat(document.getElementById('duct-er').value) || 15);
+                maxDim = Math.max(w, h);
+                if (w > 0 && h > 0) {
+                    // 90°矩形彎頭展開：中心線弧長 = (π/2) * (R + W/2)
+                    const centerArcM = (Math.PI / 2) * (r + w / 2) / 100;
+                    rawAreaOne = ((w + h) * 2 / 100) * centerArcM;
+                }
+                dimText = `90°彎頭 ${w}×${h}cm (R${r})`;
+                lenText = '1彎';
+            } else if (ductShape === 'trans') {
+                const w1 = Math.max(0, parseFloat(document.getElementById('duct-tw1').value) || 0);
+                const h1 = Math.max(0, parseFloat(document.getElementById('duct-th1').value) || 0);
+                const w2 = Math.max(0, parseFloat(document.getElementById('duct-tw2').value) || 0);
+                const h2 = Math.max(0, parseFloat(document.getElementById('duct-th2').value) || 0);
+                const l = Math.max(0, parseFloat(document.getElementById('duct-tl').value) || 0);
+                maxDim = Math.max(w1, h1, w2, h2);
+                if (w1 > 0 && h1 > 0 && w2 > 0 && h2 > 0 && l > 0) {
+                    const avgPerimM = ((w1 + h1) + (w2 + h2)) / 100; // 平均周長
+                    rawAreaOne = avgPerimM * l;
+                }
+                dimText = `變徑 ${w1}×${h1}→${w2}×${h2}cm`;
+                lenText = `${l}M`;
+            }
+
+            const autoG = getAutoGauge(maxDim, std);
+            const finalGaugeCode = override === 'auto' ? autoG.code : override;
+            const thicknessMm = GAUGE_THICKNESS_MM[finalGaugeCode] || 1.0;
+            const totalArea = rawAreaOne * qty * (1 + loss / 100);
+            const weightKg = totalArea * thicknessMm * 7.85;
+
+            return { maxDim, autoG, finalGaugeCode, thicknessMm, qty, dimText, lenText, totalArea, weightKg };
         }
 
         function calcDuctSingle() {
-            const w = parseFloat(document.getElementById('duct-w').value) || 0;
-            const h = parseFloat(document.getElementById('duct-h').value) || 0;
-            const l = parseFloat(document.getElementById('duct-l').value) || 0;
-            const loss = parseFloat(document.getElementById('duct-loss').value) || 0;
-
-            const maxDim = Math.max(w, h);
+            const res = getCurrentDuctCalc();
             const gaugeEl = document.getElementById('gauge-ref');
-            const gaugeVal = document.getElementById('gauge-val');
-            if(maxDim > 0) {
+            if (res.maxDim > 0) {
                 gaugeEl.classList.remove('hidden');
-                gaugeVal.innerText = getGauge(maxDim);
+                document.getElementById('gauge-val').innerText = res.autoG.label;
+                document.getElementById('gauge-note').innerText = res.autoG.note;
+                document.getElementById('flange-ref').innerText = getFlangeRef(res.maxDim);
             } else {
                 gaugeEl.classList.add('hidden');
             }
-
-            const perimeterM = (w + h) * 2 / 100;
-            const rawArea = perimeterM * l;
-            const totalArea = rawArea * (1 + loss/100);
-
-            document.getElementById('duct-single-area').innerText = totalArea.toFixed(2);
+            document.getElementById('duct-single-area').innerText = res.totalArea.toFixed(2);
+            document.getElementById('duct-single-weight').innerText = res.weightKg.toFixed(1);
         }
 
         function addDuctItem() {
-            const w = parseFloat(document.getElementById('duct-w').value) || 0;
-            const h = parseFloat(document.getElementById('duct-h').value) || 0;
-            const l = parseFloat(document.getElementById('duct-l').value) || 0;
-            const loss = parseFloat(document.getElementById('duct-loss').value) || 0;
-            const remark = document.getElementById('duct-remark').value || '-';
-
-            if(w === 0 || h === 0 || l === 0) return;
-
-            const perimeterM = (w + h) * 2 / 100;
-            const area = perimeterM * l * (1 + loss/100);
-            const gauge = getGauge(Math.max(w, h)).split(' ')[0];
-
+            const res = getCurrentDuctCalc();
+            if (res.totalArea <= 0) { showToast('請先輸入有效的管件尺寸'); return; }
+            const remark = document.getElementById('duct-remark').value.trim() || '未命名管段';
             ductList.push({
-                remark: remark,
-                dim: `${w}x${h}`,
-                len: l,
-                area: area,
-                gauge: gauge
+                remark, dim: res.dimText, len: res.lenText, qty: res.qty,
+                area: res.totalArea, weight: res.weightKg, gauge: res.finalGaugeCode, thickness: res.thicknessMm
             });
-
+            saveDuctList();
             renderDuctList();
-            
-            document.getElementById('duct-w').value = '';
-            document.getElementById('duct-h').value = '';
-            document.getElementById('duct-l').value = '';
-            document.getElementById('duct-remark').value = '';
+            showToast(`已加入：${remark} (${res.finalGaugeCode})`);
+
+            ['duct-w', 'duct-h', 'duct-l', 'duct-d', 'duct-l-round', 'duct-ew', 'duct-eh', 'duct-remark'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            document.getElementById('duct-qty').value = '1';
             calcDuctSingle();
         }
 
         function renderDuctList() {
             const container = document.getElementById('duct-list-container');
             const body = document.getElementById('duct-list-body');
-            
-            if(ductList.length > 0) container.classList.remove('hidden');
-            else container.classList.add('hidden');
+            const summaryBody = document.getElementById('duct-gauge-summary');
 
+            container.classList.toggle('hidden', ductList.length === 0);
+            document.getElementById('duct-count').innerText = ductList.length;
             body.innerHTML = '';
-            let totalArea = 0;
+
+            let grandArea = 0, grandWeight = 0;
+            const byGauge = {};
 
             ductList.forEach((item, index) => {
-                totalArea += item.area;
+                grandArea += item.area;
+                grandWeight += (item.weight || 0);
+                if (!byGauge[item.gauge]) {
+                    byGauge[item.gauge] = { area: 0, weight: 0, thickness: item.thickness || GAUGE_THICKNESS_MM[item.gauge] || 1.0 };
+                }
+                byGauge[item.gauge].area += item.area;
+                byGauge[item.gauge].weight += (item.weight || 0);
+
+                const isFireThick = item.gauge === '1.6mm' || item.gauge === '#18';
                 const row = document.createElement('div');
-                row.className = 'p-3 flex justify-between items-center group';
+                row.className = 'p-3 flex justify-between items-center hover:bg-gray-50 dark:hover:bg-slate-800/60 transition-colors';
                 row.innerHTML = `
-                    <div class="flex-1">
+                    <div class="flex-1 min-w-0 pr-2">
                         <div class="flex items-center gap-2">
-                            <span class="font-bold text-gray-700 text-sm">${item.remark}</span>
-                            <span class="gauge-badge">${item.gauge}</span>
+                            <span class="font-bold text-gray-800 dark:text-gray-100 text-sm truncate">${escapeHtml(item.remark)}</span>
+                            <span class="gauge-badge ${isFireThick ? 'gauge-badge-fire' : ''}">${escapeHtml(item.gauge)}</span>
                         </div>
-                        <div class="text-[10px] text-gray-500 mt-1">
-                            ${item.dim}cm × ${item.len}M
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                            ${escapeHtml(item.dim)} × ${escapeHtml(String(item.len))} ${item.qty > 1 ? `× ${item.qty}` : ''}
                         </div>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <span class="font-mono font-bold text-gray-600 text-sm">${item.area.toFixed(2)}m²</span>
-                        <button onclick="removeDuctItem(${index})" class="text-gray-300 hover:text-red-500 p-1">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="text-right">
+                            <div class="font-mono font-bold text-gray-700 dark:text-gray-200 text-sm">${item.area.toFixed(2)} m²</div>
+                            <div class="font-mono text-[10px] text-gray-400">${(item.weight || 0).toFixed(1)} kg</div>
+                        </div>
+                        <button onclick="removeDuctItem(${index})" class="text-gray-300 hover:text-red-500 p-1" title="刪除"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                 `;
                 body.appendChild(row);
             });
 
-            const sheets37 = totalArea / 1.95;
-            const sheets48 = totalArea / 2.97;
+            summaryBody.innerHTML = '';
+            let sum37 = 0, sum48 = 0;
+            const gaugeOrder = ['1.6mm', '#18', '#20', '#22', '#24', '#26'];
+            Object.keys(byGauge).sort((a, b) => gaugeOrder.indexOf(a) - gaugeOrder.indexOf(b)).forEach(g => {
+                const st = byGauge[g];
+                const s37 = Math.ceil(st.area / 1.951);
+                const s48 = Math.ceil(st.area / 2.973);
+                sum37 += s37;
+                sum48 += s48;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-1.5 pr-2 font-sans font-bold text-gray-700 dark:text-gray-200">${escapeHtml(g)} <span class="text-[10px] font-normal text-gray-400">(${st.thickness}mm)</span></td>
+                    <td class="py-1.5 px-2 text-right">${st.area.toFixed(2)}</td>
+                    <td class="py-1.5 px-2 text-right font-bold text-orange-700 dark:text-orange-400">${s37}</td>
+                    <td class="py-1.5 px-2 text-right font-bold text-orange-700 dark:text-orange-400">${s48}</td>
+                    <td class="py-1.5 pl-2 text-right text-gray-600 dark:text-gray-400">${st.weight.toFixed(1)}</td>
+                `;
+                summaryBody.appendChild(tr);
+            });
 
-            document.getElementById('duct-total-area').innerText = totalArea.toFixed(2);
-            document.getElementById('duct-total-3x7').innerText = Math.ceil(sheets37);
-            document.getElementById('duct-total-4x8').innerText = Math.ceil(sheets48);
+            document.getElementById('duct-total-area').innerText = grandArea.toFixed(2);
+            document.getElementById('duct-total-weight').innerText = grandWeight.toFixed(1);
+            document.getElementById('duct-total-3x7').innerText = sum37;
+            document.getElementById('duct-total-4x8').innerText = sum48;
+
+            const unitPrice = Math.max(0, parseFloat(document.getElementById('duct-unit-price').value) || 0);
+            document.getElementById('duct-total-cost').innerText = Math.round(grandArea * unitPrice).toLocaleString();
         }
 
-        function removeDuctItem(index) {
-            ductList.splice(index, 1);
-            renderDuctList();
+        function removeDuctItem(index) { ductList.splice(index, 1); saveDuctList(); renderDuctList(); }
+        function clearDuctList() { if (confirm('確定要清空所有鐵皮統計清單嗎？')) { ductList = []; saveDuctList(); renderDuctList(); showToast('清單已清空'); } }
+
+        function copyDuctSummary() {
+            if (!ductList.length) return;
+            const lines = ['【消防排煙風管鐵皮叫料清單】'];
+            const byGauge = {};
+            let totalA = 0, totalW = 0;
+            ductList.forEach((it, i) => {
+                lines.push(`${i + 1}. ${it.remark}｜${it.dim}×${it.len}${it.qty > 1 ? `×${it.qty}` : ''}｜${it.gauge}｜${it.area.toFixed(2)}m²`);
+                if (!byGauge[it.gauge]) byGauge[it.gauge] = { area: 0, weight: 0 };
+                byGauge[it.gauge].area += it.area;
+                byGauge[it.gauge].weight += (it.weight || 0);
+                totalA += it.area; totalW += (it.weight || 0);
+            });
+            lines.push('--- 分番號張數彙總 ---');
+            Object.keys(byGauge).forEach(g => {
+                const s = byGauge[g];
+                lines.push(`${g}: ${s.area.toFixed(2)}m² → 3x7約 ${Math.ceil(s.area / 1.951)}張 / 4x8約 ${Math.ceil(s.area / 2.973)}張 (${s.weight.toFixed(1)}kg)`);
+            });
+            lines.push(`總計：${totalA.toFixed(2)} m²｜估算總重約 ${totalW.toFixed(1)} kg`);
+            navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('已複製叫料單，可直接貼到 LINE！')).catch(() => showToast('請改用匯出 CSV'));
         }
 
-        function clearDuctList() {
-            if(confirm('確定要清空清單嗎？')) {
-                ductList = [];
-                renderDuctList();
-            }
+        function exportDuctCSV() {
+            if (!ductList.length) return;
+            const rows = [['項次', '備註', '規格', '長度', '數量', '番號', '厚度(mm)', '面積(m2)', '估重(kg)']];
+            ductList.forEach((it, i) => rows.push([i + 1, `"${String(it.remark).replace(/"/g, '""')}"`, `"${it.dim}"`, it.len, it.qty, it.gauge, it.thickness, it.area.toFixed(2), (it.weight || 0).toFixed(1)]));
+            downloadFile('\uFEFF' + rows.map(r => r.join(',')).join('\n'), `風管鐵皮統計_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV 報表已下載');
         }
 
-        // --- 3. Airflow Logic ---
-        let airMode = 'single'; // 'single' or 'multi'
+        // ==================== TAB 3: 現場實測風量與驗收紀錄 ====================
+        const AIR_LOG_KEY = 'fire_smoke_air_logs_v5';
+        let airMode = 'single';
+        let airLogs = [];
+        let lastAirSnapshot = { flow: 0, avgV: 0, area: 0, ak: 1, dim: '', target: 0 };
 
         function initAir() {
             const rowsContainer = document.getElementById('air-multi-rows');
             rowsContainer.innerHTML = '';
-            for(let i=0; i<3; i++) {
-                addMultiRow(false); 
-            }
+            for (let i = 0; i < 3; i++) addMultiRow(false);
+            loadAirLogs();
+        }
+
+        function loadAirLogs() {
+            try {
+                const raw = localStorage.getItem(AIR_LOG_KEY);
+                if (raw) airLogs = JSON.parse(raw);
+            } catch (e) { airLogs = []; }
+            renderAirLogs();
+        }
+
+        function saveAirLogsStorage() {
+            try { localStorage.setItem(AIR_LOG_KEY, JSON.stringify(airLogs)); } catch (e) {}
         }
 
         function setAirMode(mode) {
             airMode = mode;
-            const singleContent = document.getElementById('air-content-single');
-            const multiContent = document.getElementById('air-content-multi');
-            const btnSingle = document.getElementById('air-btn-single');
-            const btnMulti = document.getElementById('air-btn-multi');
-
-            if(mode === 'single') {
-                singleContent.classList.remove('hidden');
-                multiContent.classList.add('hidden');
-                btnSingle.className = "flex-1 py-1.5 text-xs rounded-md bg-white text-sky-700 font-bold shadow-sm transition-all";
-                btnMulti.className = "flex-1 py-1.5 text-xs rounded-md text-sky-100 hover:text-white transition-all";
-            } else {
-                singleContent.classList.add('hidden');
-                multiContent.classList.remove('hidden');
-                btnSingle.className = "flex-1 py-1.5 text-xs rounded-md text-sky-100 hover:text-white transition-all";
-                btnMulti.className = "flex-1 py-1.5 text-xs rounded-md bg-white text-sky-700 font-bold shadow-sm transition-all";
-            }
+            document.getElementById('air-content-single').classList.toggle('hidden', mode !== 'single');
+            document.getElementById('air-content-multi').classList.toggle('hidden', mode !== 'multi');
+            document.getElementById('air-btn-single').className = mode === 'single'
+                ? 'flex-1 py-1.5 text-xs rounded-md bg-white text-sky-700 font-bold shadow-sm transition-all'
+                : 'flex-1 py-1.5 text-xs rounded-md text-sky-100 hover:text-white transition-all';
+            document.getElementById('air-btn-multi').className = mode === 'multi'
+                ? 'flex-1 py-1.5 text-xs rounded-md bg-white text-sky-700 font-bold shadow-sm transition-all'
+                : 'flex-1 py-1.5 text-xs rounded-md text-sky-100 hover:text-white transition-all';
             calcAir();
         }
 
+        function onAirDimInput() { document.getElementById('air-s-area').value = ''; calcAir(); }
+        function onAirAreaInput() {
+            if (document.getElementById('air-s-area').value !== '') {
+                document.getElementById('air-s-w').value = '';
+                document.getElementById('air-s-h').value = '';
+            }
+            calcAir();
+        }
+        function setAirAk(val) { document.getElementById('air-s-ak').value = val; calcAir(); }
+        function clearAirSpeeds() { document.querySelectorAll('.air-s-v').forEach(i => i.value = ''); calcAir(); }
+        function setAirTarget(cmm) { document.getElementById('air-target-cmm').value = cmm; calcAir(); }
+
         function addMultiRow(doCalc = true) {
             const container = document.getElementById('air-multi-rows');
-            const idx = container.children.length + 1;
             const div = document.createElement('div');
-            div.className = "flex gap-2 items-center multi-row-item";
+            div.className = 'grid grid-cols-12 gap-1 items-center multi-row-item';
             div.innerHTML = `
-                <span class="text-xs text-gray-400 w-4 text-center">${idx}</span>
-                <input type="number" class="m-w w-16 p-2 border border-gray-300 rounded text-center text-xs" placeholder="W(cm)" oninput="calcAir()">
-                <input type="number" class="m-h w-16 p-2 border border-gray-300 rounded text-center text-xs" placeholder="H(cm)" oninput="calcAir()">
-                <input type="number" class="m-v flex-1 p-2 border border-gray-300 rounded text-center text-xs" placeholder="風速(m/s)" oninput="calcAir()">
-                <div class="m-res w-16 text-right text-xs font-bold text-sky-700">0.0</div>
+                <span class="m-idx col-span-1 text-xs text-gray-400 text-center font-bold"></span>
+                <input type="number" inputmode="decimal" min="0" class="m-w col-span-2 p-1.5 border border-gray-300 rounded text-center text-xs" placeholder="W" oninput="calcAir()">
+                <input type="number" inputmode="decimal" min="0" class="m-h col-span-2 p-1.5 border border-gray-300 rounded text-center text-xs" placeholder="H" oninput="calcAir()">
+                <input type="number" inputmode="decimal" min="0" class="m-v col-span-2 p-1.5 border border-gray-300 rounded text-center text-xs" placeholder="m/s" oninput="calcAir()">
+                <input type="number" inputmode="decimal" min="0.1" max="1" step="0.05" value="1.0" class="m-ak col-span-2 p-1.5 border border-gray-300 rounded text-center text-xs" oninput="calcAir()">
+                <div class="m-res col-span-2 text-right text-xs font-bold text-sky-700 dark:text-sky-300 font-mono">0.0</div>
+                <button onclick="removeMultiRow(this)" class="col-span-1 text-gray-300 hover:text-red-500 text-center text-xs p-1"><i class="fa-solid fa-trash-can"></i></button>
             `;
             container.appendChild(div);
-            if(doCalc) calcAir();
+            renumberMultiRows();
+            if (doCalc) calcAir();
+        }
+
+        function removeMultiRow(btn) {
+            const container = document.getElementById('air-multi-rows');
+            if (container.children.length <= 1) { showToast('至少保留一列'); return; }
+            btn.closest('.multi-row-item').remove();
+            renumberMultiRows();
+            calcAir();
+        }
+
+        function renumberMultiRows() {
+            document.querySelectorAll('#air-multi-rows .multi-row-item').forEach((row, i) => row.querySelector('.m-idx').innerText = i + 1);
         }
 
         function calcAir() {
-            const isMax = document.getElementById('air-is-max').checked;
             const factorMsg = document.getElementById('air-factor-msg');
             let totalFlow = 0;
 
             if (airMode === 'single') {
-                let area = parseFloat(document.getElementById('air-s-area').value) || 0;
-                if(area === 0) {
-                    const w = parseFloat(document.getElementById('air-s-w').value) || 0;
-                    const h = parseFloat(document.getElementById('air-s-h').value) || 0;
-                    area = (w * h) / 10000;
-                }
+                const directArea = parseFloat(document.getElementById('air-s-area').value);
+                const w = Math.max(0, parseFloat(document.getElementById('air-s-w').value) || 0);
+                const h = Math.max(0, parseFloat(document.getElementById('air-s-h').value) || 0);
+                let area = (!isNaN(directArea) && directArea > 0) ? directArea : (w * h) / 10000;
+                const rawAk = parseFloat(document.getElementById('air-s-ak').value);
+                const ak = isNaN(rawAk) ? 1.0 : Math.max(0.1, Math.min(1.0, rawAk));
+                document.getElementById('air-s-calc-area').innerText = (area * ak).toFixed(3);
 
-                const inputs = document.querySelectorAll('.air-s-v');
                 let vSum = 0, vCount = 0;
-                inputs.forEach(i => {
+                document.querySelectorAll('.air-s-v').forEach(i => {
                     const v = parseFloat(i.value);
-                    if(!isNaN(v)) { vSum += v; vCount++; }
+                    if (!isNaN(v) && v >= 0) { vSum += v; vCount++; }
                 });
-                const vAvg = vCount > 0 ? vSum/vCount : 0;
-                document.getElementById('air-s-avg').innerText = vAvg.toFixed(1);
+                const vAvg = vCount > 0 ? vSum / vCount : 0;
+                document.getElementById('air-s-avg').innerText = vAvg.toFixed(2);
 
-                totalFlow = area * vAvg * 60;
+                totalFlow = area * ak * vAvg * 60;
+                const mult2 = document.getElementById('air-is-max').checked;
+                if (mult2) { totalFlow *= 2; factorMsg.classList.remove('hidden'); }
+                else factorMsg.classList.add('hidden');
 
-                if(isMax) {
-                    totalFlow *= 2;
-                    factorMsg.classList.remove('hidden');
-                    factorMsg.innerHTML = '<i class="fa-solid fa-check"></i> 已乘 2 倍 (最大一區)';
-                } else {
-                    factorMsg.classList.add('hidden');
-                }
-
+                lastAirSnapshot = {
+                    flow: totalFlow, avgV: vAvg, area: area * ak, ak,
+                    dim: (!isNaN(directArea) && directArea > 0) ? `面積${directArea}m²` : `${w}×${h}cm`,
+                    target: parseFloat(document.getElementById('air-target-cmm').value) || 0
+                };
             } else {
-                const rows = document.querySelectorAll('.multi-row-item');
-                rows.forEach(row => {
-                    const w = parseFloat(row.querySelector('.m-w').value) || 0;
-                    const h = parseFloat(row.querySelector('.m-h').value) || 0;
-                    const v = parseFloat(row.querySelector('.m-v').value) || 0;
-                    
-                    const area = (w*h)/10000;
-                    const flow = area * v * 60;
-                    
-                    row.querySelector('.m-res').innerText = flow > 0 ? flow.toFixed(1) : '-';
+                factorMsg.classList.add('hidden');
+                let rowCount = 0;
+                document.querySelectorAll('#air-multi-rows .multi-row-item').forEach(row => {
+                    const w = Math.max(0, parseFloat(row.querySelector('.m-w').value) || 0);
+                    const h = Math.max(0, parseFloat(row.querySelector('.m-h').value) || 0);
+                    const v = Math.max(0, parseFloat(row.querySelector('.m-v').value) || 0);
+                    const ak = Math.max(0.1, Math.min(1, parseFloat(row.querySelector('.m-ak').value) || 1.0));
+                    const flow = ((w * h) / 10000) * ak * v * 60;
+                    row.querySelector('.m-res').innerText = flow > 0 ? flow.toFixed(1) : '0.0';
+                    if (flow > 0) rowCount++;
                     totalFlow += flow;
                 });
-
-                if(isMax) {
-                    factorMsg.classList.remove('hidden');
-                    factorMsg.innerHTML = '<i class="fa-solid fa-info-circle"></i> 各區風量加總';
-                } else {
-                    factorMsg.classList.add('hidden');
-                }
+                lastAirSnapshot = {
+                    flow: totalFlow, avgV: 0, area: 0, ak: 1,
+                    dim: `多口加總(${rowCount}口)`,
+                    target: parseFloat(document.getElementById('air-target-cmm').value) || 0
+                };
             }
 
             document.getElementById('air-final-flow').innerText = totalFlow.toFixed(1);
-        }
+            document.getElementById('air-unit-cms').innerText = (totalFlow / 60).toFixed(2);
+            document.getElementById('air-unit-cmh').innerText = Math.round(totalFlow * 60).toLocaleString();
+            document.getElementById('air-unit-cfm').innerText = Math.round(totalFlow * 35.3147).toLocaleString();
 
-        // --- 4. Motor Logic (V3.2 Updated) ---
-        const motorData = {
-            "1": { "220": 3.5, "380": 2.0, "440": 1.8 },
-            "2": { "220": 6.5, "380": 3.8, "440": 3.2 },
-            "3": { "220": 9, "380": 5.2, "440": 4.5 },
-            "5": { "220": 15, "380": 8.7, "440": 7.5 },
-            "7.5": { "220": 20, "380": 11.6, "440": 10 },
-            "10": { "220": 27, "380": 15.6, "440": 13 },
-            "15": { "220": 39, "380": 22.6, "440": 20 },
-            "20": { "220": 50, "380": 29, "440": 25 },
-            "25": { "220": 64, "380": 37, "440": 32 },
-            "30": { "220": 78, "380": 45, "440": 39 },
-            "35": { "220": 91, "380": 53, "440": 46 }, 
-            "40": { "220": 100, "380": 58, "440": 50 },
-            "50": { "220": 125, "380": 72, "440": 63 }
-        };
-
-        function getEstWire(amp) {
-            // Estimates based on common CNS standards
-            if(amp <= 15) return "2.0mm² (1.6mm)";
-            if(amp <= 20) return "3.5mm²";
-            if(amp <= 30) return "5.5mm²";
-            if(amp <= 40) return "8mm²";
-            if(amp <= 55) return "14mm²";
-            if(amp <= 75) return "22mm²";
-            if(amp <= 95) return "30mm² ~ 38mm²";
-            if(amp <= 120) return "38mm² ~ 50mm²";
-            return "60mm² 或以上";
-        }
-
-        function lookupMotor() {
-            const hp = document.getElementById('motor-hp').value;
-            const v = document.getElementById('motor-v').value;
-            const method = document.querySelector('input[name="start-method"]:checked').value;
-            
-            const data = motorData[hp];
-            
-            if(data) {
-                const amp = data[v];
-                document.getElementById('motor-amp').innerText = amp;
-
-                let sizingAmp = amp; // Default for DOL
-                const wireLabel = document.getElementById('wire-label');
-                const ydSecDiv = document.getElementById('motor-yd-sec');
-
-                if (method === 'yd') {
-                    // Y-Delta Logic
-                    const phaseAmp = (amp / 1.732).toFixed(1);
-                    document.getElementById('motor-amp-sec').innerText = phaseAmp;
-                    ydSecDiv.classList.remove('hidden');
-                    
-                    sizingAmp = parseFloat(phaseAmp);
-                    wireLabel.innerText = "建議線徑 (6條馬達線)：";
-                    wireLabel.className = "text-blue-600 font-bold";
+            const target = parseFloat(document.getElementById('air-target-cmm').value);
+            const passBox = document.getElementById('air-pass-box');
+            if (!isNaN(target) && target > 0) {
+                passBox.classList.remove('hidden');
+                const diff = totalFlow - target;
+                const pct = ((totalFlow / target) * 100).toFixed(1);
+                if (totalFlow >= target) {
+                    passBox.className = 'p-2.5 rounded-lg text-xs font-bold flex justify-between items-center bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    passBox.innerHTML = `<span><i class="fa-solid fa-circle-check mr-1"></i>符合標準 (達標率 ${pct}%)</span><span>餘裕 +${diff.toFixed(1)} CMM</span>`;
                 } else {
-                    // Direct Logic
-                    ydSecDiv.classList.add('hidden');
-                    wireLabel.innerText = "建議線徑 (3條主線)：";
-                    wireLabel.className = "";
+                    passBox.className = 'p-2.5 rounded-lg text-xs font-bold flex justify-between items-center bg-red-100 text-red-800 border border-red-200';
+                    passBox.innerHTML = `<span><i class="fa-solid fa-triangle-exclamation mr-1"></i>排煙量不足 (達成 ${pct}%)</span><span>尚缺 ${Math.abs(diff).toFixed(1)} CMM</span>`;
                 }
-
-                document.getElementById('motor-wire').innerText = getEstWire(sizingAmp);
+            } else {
+                passBox.classList.add('hidden');
             }
         }
 
-        // Initialization
-        initAir();
-        lookupMotor();
+        function saveAirLog() {
+            if (lastAirSnapshot.flow <= 0) { showToast('實測風量為 0，請先輸入風口尺寸與風速'); return; }
+            const labelInput = document.getElementById('air-s-label');
+            const name = (labelInput && labelInput.value.trim()) || `測點 #${airLogs.length + 1}`;
+            const status = lastAirSnapshot.target > 0
+                ? (lastAirSnapshot.flow >= lastAirSnapshot.target ? '合格' : '不足')
+                : '僅記錄';
 
+            airLogs.push({
+                name,
+                dim: lastAirSnapshot.dim,
+                avgV: lastAirSnapshot.avgV,
+                ak: lastAirSnapshot.ak,
+                flow: lastAirSnapshot.flow,
+                target: lastAirSnapshot.target,
+                status,
+                time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+            });
+            saveAirLogsStorage();
+            renderAirLogs();
+            if (labelInput) labelInput.value = '';
+            showToast(`已記錄：${name} (${lastAirSnapshot.flow.toFixed(1)} CMM)`);
+        }
+
+        function renderAirLogs() {
+            const container = document.getElementById('air-log-container');
+            const body = document.getElementById('air-log-body');
+            container.classList.toggle('hidden', airLogs.length === 0);
+            document.getElementById('air-log-count').innerText = airLogs.length;
+            document.getElementById('air-log-pass-count').innerText = airLogs.filter(x => x.status === '合格').length;
+
+            body.innerHTML = '';
+            airLogs.forEach((log, idx) => {
+                const badgeCls = log.status === '合格'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : (log.status === '不足' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-gray-100 text-gray-700 border-gray-200');
+                const div = document.createElement('div');
+                div.className = 'p-3 flex justify-between items-center hover:bg-gray-50 dark:hover:bg-slate-800/60';
+                div.innerHTML = `
+                    <div class="min-w-0 pr-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm text-gray-800 dark:text-gray-100 truncate">${escapeHtml(log.name)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${badgeCls}">${escapeHtml(log.status)}</span>
+                        </div>
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                            ${escapeHtml(log.dim)} ${log.avgV > 0 ? `｜均速 ${log.avgV.toFixed(2)}m/s` : ''} ${log.target > 0 ? `｜目標 ${log.target} CMM` : ''} (${escapeHtml(log.time)})
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-mono font-bold text-sky-700 dark:text-sky-300 text-sm">${log.flow.toFixed(1)} CMM</span>
+                        <button onclick="removeAirLog(${idx})" class="text-gray-300 hover:text-red-500 p-1"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                `;
+                body.appendChild(div);
+            });
+        }
+
+        function removeAirLog(idx) { airLogs.splice(idx, 1); saveAirLogsStorage(); renderAirLogs(); }
+        function clearAirLogs() { if (confirm('確定要清空所有實測驗收紀錄嗎？')) { airLogs = []; saveAirLogsStorage(); renderAirLogs(); showToast('驗收紀錄已清空'); } }
+
+        function copyAirLogSummary() {
+            if (!airLogs.length) return;
+            const lines = ['【消防排煙風量現場實測驗收紀錄】'];
+            airLogs.forEach((l, i) => {
+                lines.push(`${i + 1}. ${l.name}｜${l.dim}｜實測 ${l.flow.toFixed(1)} CMM${l.target > 0 ? ` / 目標 ${l.target} CMM` : ''} → [${l.status}]`);
+            });
+            navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('已複製驗收報告至剪貼簿！')).catch(() => showToast('請改用匯出 CSV'));
+        }
+
+        function exportAirLogCSV() {
+            if (!airLogs.length) return;
+            const rows = [['項次', '測點位置', '規格', '平均風速(m/s)', 'Ak係數', '實測風量(CMM)', '目標風量(CMM)', '判定', '時間']];
+            airLogs.forEach((l, i) => rows.push([i + 1, `"${String(l.name).replace(/"/g, '""')}"`, `"${l.dim}"`, l.avgV.toFixed(2), l.ak, l.flow.toFixed(1), l.target || '-', l.status, l.time]));
+            downloadFile('\uFEFF' + rows.map(r => r.join(',')).join('\n'), `排煙實測驗收紀錄_${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('驗收紀錄 CSV 已下載');
+        }
+
+        // ==================== TAB 4: 排煙設計 / 風管壓損 / 風機馬力 ====================
+        let lastDesignReqCMM = 150, lastSizingW = 85, lastSizingH = 40, lastCalcSP = 50, lastRecMotorHP = '7.5';
+
+        function calcDesign() {
+            const type = document.getElementById('design-type').value;
+            const areaWrap = document.getElementById('design-area-wrap');
+            const area = Math.max(0, parseFloat(document.getElementById('design-area').value) || 0);
+
+            let reqCMM = 120;
+            if (type === 'room1') { areaWrap.classList.remove('hidden'); reqCMM = Math.max(120, area * 1); }
+            else if (type === 'room2') { areaWrap.classList.remove('hidden'); reqCMM = Math.max(240, area * 2); }
+            else if (type === 'stair1') { areaWrap.classList.add('hidden'); reqCMM = 240; }
+            else if (type === 'stair2') { areaWrap.classList.add('hidden'); reqCMM = 360; }
+            else if (type === 'underground') { areaWrap.classList.add('hidden'); reqCMM = 600; }
+
+            lastDesignReqCMM = reqCMM;
+            document.getElementById('design-req-cmm').innerText = Math.round(reqCMM);
+            document.getElementById('design-req-cms').innerText = (reqCMM / 60).toFixed(2);
+            document.getElementById('design-min-open').innerText = ((reqCMM / 60) / 10).toFixed(2);
+        }
+
+        function applyDesignToDuctCalc() {
+            const q = Math.round(lastDesignReqCMM);
+            document.getElementById('ds-cmm').value = q;
+            document.getElementById('sp-cmm').value = q;
+            document.getElementById('fan-cmm').value = q;
+            calcDuctSizing();
+            document.getElementById('sp-w').value = lastSizingW;
+            document.getElementById('sp-h').value = lastSizingH;
+            calcPressureDrop();
+            calcFanHP();
+            showToast(`已串聯 ${q} CMM 至風管尺寸、壓損與風機計算`);
+        }
+
+        function applyDesignToAirTarget() {
+            document.getElementById('air-target-cmm').value = Math.round(lastDesignReqCMM);
+            calcAir();
+            switchTab('tab-air');
+            showToast(`已設定實測驗收目標：${Math.round(lastDesignReqCMM)} CMM`);
+        }
+
+        function calcDuctSizing() {
+            const cmm = Math.max(0, parseFloat(document.getElementById('ds-cmm').value) || 0);
+            const targetVel = Math.max(1, parseFloat(document.getElementById('ds-vel').value) || 12);
+            const hCm = Math.max(10, parseFloat(document.getElementById('ds-h').value) || 40);
+
+            if (cmm <= 0) {
+                document.getElementById('ds-res-w').innerText = '--';
+                document.getElementById('ds-res-h').innerText = hCm;
+                document.getElementById('ds-actual-vel').innerText = '0.00';
+                const badge = document.getElementById('ds-vel-badge');
+                badge.innerText = '請輸入風量';
+                badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500';
+                return;
+            }
+            const reqAreaM2 = (cmm / 60) / targetVel;
+            const wCm = Math.max(15, Math.ceil(((reqAreaM2 / (hCm / 100)) * 100) / 5) * 5);
+            const actualVel = (cmm / 60) / ((wCm * hCm) / 10000);
+
+            lastSizingW = wCm; lastSizingH = hCm;
+            document.getElementById('ds-res-w').innerText = wCm;
+            document.getElementById('ds-res-h').innerText = hCm;
+            document.getElementById('ds-actual-vel').innerText = actualVel.toFixed(2);
+
+            const badge = document.getElementById('ds-vel-badge');
+            if (actualVel <= 10) { badge.innerText = '低速 (排煙口適用)'; badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-700'; }
+            else if (actualVel <= 15) { badge.innerText = '適中 (主幹管推薦)'; badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700'; }
+            else if (actualVel <= 20) { badge.innerText = '偏高 (注意風阻)'; badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800'; }
+            else { badge.innerText = '過高 (>20 m/s)'; badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700'; }
+        }
+
+        function sendSizingToSP() {
+            document.getElementById('sp-cmm').value = document.getElementById('ds-cmm').value;
+            document.getElementById('sp-w').value = lastSizingW;
+            document.getElementById('sp-h').value = lastSizingH;
+            calcPressureDrop();
+            showToast(`已帶入 ${lastSizingW}×${lastSizingH} cm 至壓損計算`);
+        }
+
+        function sendSizingToDuctTab() {
+            setDuctShape('rect');
+            document.getElementById('duct-w').value = lastSizingW;
+            document.getElementById('duct-h').value = lastSizingH;
+            calcDuctSingle();
+            switchTab('tab-duct');
+            showToast(`已帶入風管尺寸 ${lastSizingW}×${lastSizingH} cm`);
+        }
+
+        // 風管沿程壓損 (Darcy-Weisbach + Swamee-Jain 顯式近似) + 局部管件壓損
+        function calcPressureDrop() {
+            const cmm = Math.max(0, parseFloat(document.getElementById('sp-cmm').value) || 0);
+            const wCm = Math.max(1, parseFloat(document.getElementById('sp-w').value) || 1);
+            const hCm = Math.max(1, parseFloat(document.getElementById('sp-h').value) || 1);
+            const lenM = Math.max(0, parseFloat(document.getElementById('sp-len').value) || 0);
+            const elbows = Math.max(0, parseInt(document.getElementById('sp-elbows').value) || 0);
+            const tees = Math.max(0, parseInt(document.getElementById('sp-tees').value) || 0);
+            const damperMmAq = Math.max(0, parseFloat(document.getElementById('sp-damper').value) || 0);
+            const marginPct = Math.max(0, parseFloat(document.getElementById('sp-margin').value) || 0);
+
+            if (cmm <= 0) {
+                ['sp-total-mmaq', 'sp-straight-loss', 'sp-fitting-loss', 'sp-equip-loss'].forEach(id => document.getElementById(id).innerText = '0.0');
+                document.getElementById('sp-total-pa').innerText = '0';
+                document.getElementById('sp-unit-loss').innerText = '0.00';
+                return;
+            }
+
+            const rho = 1.2; // kg/m³
+            const nu = 1.51e-5; // m²/s
+            const eps = 0.00015; // 鍍鋅鋼板粗糙度 0.15 mm
+            const areaM2 = (wCm * hCm) / 10000;
+            const v = (cmm / 60) / areaM2; // m/s
+            const deM = (1.30 * Math.pow(wCm * hCm, 0.625) / Math.pow(wCm + hCm, 0.25)) / 100;
+            const re = Math.max(4000, (v * deM) / nu);
+
+            // Swamee-Jain friction factor
+            const f = 0.25 / Math.pow(Math.log10((eps / (3.7 * deM)) + (5.74 / Math.pow(re, 0.9))), 2);
+            const dynPressPa = 0.5 * rho * v * v;
+            const unitLossPaPerM = f * (1 / deM) * dynPressPa;
+            const straightMmAq = (unitLossPaPerM * lenM) / 9.80665;
+
+            // 局部阻力係數：90°矩形彎頭 ζ≈0.35，三通/變徑 ζ≈0.50
+            const fittingPa = (elbows * 0.35 + tees * 0.50) * dynPressPa;
+            const fittingMmAq = fittingPa / 9.80665;
+
+            const rawTotalMmAq = straightMmAq + fittingMmAq + damperMmAq;
+            const totalMmAq = rawTotalMmAq * (1 + marginPct / 100);
+            lastCalcSP = Math.ceil(totalMmAq);
+
+            document.getElementById('sp-total-mmaq').innerText = totalMmAq.toFixed(1);
+            document.getElementById('sp-total-pa').innerText = Math.round(totalMmAq * 9.80665);
+            document.getElementById('sp-straight-loss').innerText = straightMmAq.toFixed(1);
+            document.getElementById('sp-fitting-loss').innerText = fittingMmAq.toFixed(1);
+            document.getElementById('sp-equip-loss').innerText = damperMmAq.toFixed(1);
+            document.getElementById('sp-unit-loss').innerText = (unitLossPaPerM / 9.80665).toFixed(2);
+        }
+
+        function sendSPToFanHP() {
+            document.getElementById('fan-cmm').value = document.getElementById('sp-cmm').value;
+            document.getElementById('fan-sp').value = Math.max(10, lastCalcSP);
+            calcFanHP();
+            showToast(`已帶入計算靜壓 ${Math.max(10, lastCalcSP)} mmAq 至風機馬力`);
+        }
+
+        function setFanSP(sp) { document.getElementById('fan-sp').value = sp; calcFanHP(); }
+        const STANDARD_HPS = [0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100];
+
+        function calcFanHP() {
+            const cmm = Math.max(0, parseFloat(document.getElementById('fan-cmm').value) || 0);
+            const sp = Math.max(0, parseFloat(document.getElementById('fan-sp').value) || 0);
+            const eff = Math.max(10, Math.min(95, parseFloat(document.getElementById('fan-eff').value) || 60)) / 100;
+            const sf = Math.max(1, parseFloat(document.getElementById('fan-sf').value) || 1.15);
+
+            if (cmm <= 0 || sp <= 0) {
+                document.getElementById('fan-calc-kw').innerText = '0.00';
+                document.getElementById('fan-calc-hp').innerText = '0.00';
+                document.getElementById('fan-rec-hp').innerText = '--';
+                return;
+            }
+            const shaftKw = (cmm * sp) / (6120 * eff);
+            const designHp = (shaftKw * sf) / 0.746;
+            const recHp = STANDARD_HPS.find(hp => hp >= designHp) || 100;
+            lastRecMotorHP = String(recHp);
+
+            document.getElementById('fan-calc-kw').innerText = shaftKw.toFixed(2);
+            document.getElementById('fan-calc-hp').innerText = designHp.toFixed(2);
+            document.getElementById('fan-rec-hp').innerText = `${recHp} HP`;
+        }
+
+        function sendFanHPToMotor() {
+            const sel = document.getElementById('motor-hp');
+            if ([...sel.options].some(o => o.value === lastRecMotorHP)) sel.value = lastRecMotorHP;
+            lookupMotor();
+            switchTab('tab-motor');
+            showToast(`已帶入 ${lastRecMotorHP} HP 至馬達電氣速查`);
+        }
+
+        // ==================== TAB 5: 馬達電氣 + 壓降檢核 + 緊急發電機 ====================
+        const motorData = {
+            "0.5": { "220": 2.2,  "380": 1.3,  "440": 1.1 },
+            "1":   { "220": 4.2,  "380": 2.5,  "440": 2.1 },
+            "2":   { "220": 6.8,  "380": 4.0,  "440": 3.4 },
+            "3":   { "220": 9.6,  "380": 6.0,  "440": 4.8 },
+            "5":   { "220": 15.2, "380": 9.0,  "440": 7.6 },
+            "7.5": { "220": 22.0, "380": 13.0, "440": 11.0 },
+            "10":  { "220": 28.0, "380": 17.0, "440": 14.0 },
+            "15":  { "220": 42.0, "380": 25.0, "440": 21.0 },
+            "20":  { "220": 54.0, "380": 33.0, "440": 27.0 },
+            "25":  { "220": 68.0, "380": 41.0, "440": 34.0 },
+            "30":  { "220": 80.0, "380": 48.0, "440": 40.0 },
+            "40":  { "220": 104.0,"380": 63.0, "440": 52.0 },
+            "50":  { "220": 130.0,"380": 79.0, "440": 65.0 },
+            "60":  { "220": 154.0,"380": 93.0, "440": 77.0 },
+            "75":  { "220": 192.0,"380": 116.0,"440": 96.0 },
+            "100": { "220": 248.0,"380": 150.0,"440": 124.0 }
+        };
+
+        // 含 60Hz 工作溫度電阻 R (Ω/km) 與 感抗 X (Ω/km) 供精準壓降計算
+        const WIRE_TABLES = {
+            xlpe: [
+                { size: "2.0 mm² (1.6mm)", amp: 20,  r: 10.2, x: 0.14 },
+                { size: "3.5 mm²", amp: 30,  r: 5.75, x: 0.13 },
+                { size: "5.5 mm²", amp: 39,  r: 3.68, x: 0.12 },
+                { size: "8 mm²",   amp: 51,  r: 2.55, x: 0.11 },
+                { size: "14 mm²",  amp: 74,  r: 1.43, x: 0.10 },
+                { size: "22 mm²",  amp: 93,  r: 0.91, x: 0.095 },
+                { size: "30 mm²",  amp: 116, r: 0.69, x: 0.09 },
+                { size: "38 mm²",  amp: 130, r: 0.54, x: 0.085 },
+                { size: "50 mm²",  amp: 155, r: 0.42, x: 0.085 },
+                { size: "60 mm²",  amp: 176, r: 0.33, x: 0.08 },
+                { size: "80 mm²",  amp: 208, r: 0.25, x: 0.08 },
+                { size: "100 mm²", amp: 241, r: 0.20, x: 0.075 },
+                { size: "125 mm²", amp: 278, r: 0.16, x: 0.075 },
+                { size: "150 mm²", amp: 310, r: 0.135,x: 0.072 },
+                { size: "200 mm²", amp: 365, r: 0.105,x: 0.070 }
+            ],
+            pvc: [
+                { size: "2.0 mm² (1.6mm)", amp: 15,  r: 10.2, x: 0.14 },
+                { size: "3.5 mm²", amp: 20,  r: 5.75, x: 0.13 },
+                { size: "5.5 mm²", amp: 30,  r: 3.68, x: 0.12 },
+                { size: "8 mm²",   amp: 40,  r: 2.55, x: 0.11 },
+                { size: "14 mm²",  amp: 50,  r: 1.43, x: 0.10 },
+                { size: "22 mm²",  amp: 70,  r: 0.91, x: 0.095 },
+                { size: "30 mm²",  amp: 85,  r: 0.69, x: 0.09 },
+                { size: "38 mm²",  amp: 95,  r: 0.54, x: 0.085 },
+                { size: "50 mm²",  amp: 115, r: 0.42, x: 0.085 },
+                { size: "60 mm²",  amp: 130, r: 0.33, x: 0.08 },
+                { size: "80 mm²",  amp: 160, r: 0.25, x: 0.08 },
+                { size: "100 mm²", amp: 185, r: 0.20, x: 0.075 },
+                { size: "125 mm²", amp: 215, r: 0.16, x: 0.075 },
+                { size: "150 mm²", amp: 240, r: 0.135,x: 0.072 },
+                { size: "200 mm²", amp: 280, r: 0.105,x: 0.070 },
+                { size: "250 mm²", amp: 325, r: 0.085,x: 0.068 }
+            ]
+        };
+
+        const NFB_RATINGS = [15, 20, 30, 40, 50, 60, 75, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, 600];
+
+        function pickWireObj(requiredAmp, wireType, derateFactor = 1.0) {
+            const table = WIRE_TABLES[wireType];
+            for (let idx = 0; idx < table.length; idx++) {
+                const entry = table[idx];
+                const effAmp = entry.amp * derateFactor;
+                if (effAmp >= requiredAmp) {
+                    return {
+                        idx, entry,
+                        size: entry.size,
+                        capText: derateFactor < 1
+                            ? `額定 ${entry.amp}A × ${derateFactor}折減 = 實容 ${effAmp.toFixed(1)}A`
+                            : `導線容許安培容量：${entry.amp}A (${wireType.toUpperCase()})`
+                    };
+                }
+            }
+            return { idx: -1, entry: null, size: "250 mm² 以上或並聯", capText: "電流過大，請依技師配電圖說採並聯配線" };
+        }
+
+        function calcVDropPct(entry, fla, lenM, voltage) {
+            if (!entry || lenM <= 0) return { vDrop: 0, pct: 0 };
+            const cosT = 0.85, sinT = Math.sqrt(1 - cosT * cosT);
+            const vDrop = (1.732 * lenM * fla * (entry.r * cosT + entry.x * sinT)) / 1000;
+            return { vDrop, pct: (vDrop / voltage) * 100 };
+        }
+
+        function getGroundWireByNFB(nfbAt) {
+            if (nfbAt <= 20) return "2.0 mm²";
+            if (nfbAt <= 30) return "3.5 mm²";
+            if (nfbAt <= 60) return "5.5 mm²";
+            if (nfbAt <= 100) return "8 mm²";
+            if (nfbAt <= 200) return "14 mm²";
+            if (nfbAt <= 300) return "22 mm²";
+            if (nfbAt <= 400) return "30 mm²";
+            return "38 mm²";
+        }
+
+        let lastMotorReport = {};
+
+        function lookupMotor() {
+            const hp = document.getElementById('motor-hp').value;
+            const vStr = document.getElementById('motor-v').value;
+            const voltage = parseFloat(vStr);
+            const lenM = Math.max(0, parseFloat(document.getElementById('motor-len').value) || 0);
+            const method = document.querySelector('input[name="start-method"]:checked').value;
+            const wireType = document.querySelector('input[name="wire-type"]:checked').value;
+            const ydSameConduit = document.getElementById('yd-same-conduit').checked;
+
+            const data = motorData[hp];
+            if (!data) return;
+
+            const fla = data[vStr];
+            const designAmp = fla * 1.25;
+
+            document.getElementById('motor-amp').innerText = fla.toFixed(1);
+            document.getElementById('motor-amp-125').innerText = designAmp.toFixed(1);
+
+            const primaryWire = pickWireObj(designAmp, wireType, 1.0);
+            document.getElementById('motor-wire-primary').innerText = primaryWire.size;
+            document.getElementById('motor-wire-primary-cap').innerText = primaryWire.capText;
+
+            // 電壓降檢核 (並自動找出滿足 ≤3% 的升級線徑)
+            const vdropBox = document.getElementById('motor-vdrop-box');
+            const vdropStatus = document.getElementById('motor-vdrop-status');
+            const vdropDetail = document.getElementById('motor-vdrop-detail');
+            let vdInfo = { vDrop: 0, pct: 0 }, upgradedWire = null;
+
+            if (primaryWire.entry && lenM > 0) {
+                vdInfo = calcVDropPct(primaryWire.entry, fla, lenM, voltage);
+                if (vdInfo.pct <= 3.0) {
+                    vdropBox.className = 'p-2.5 rounded-lg text-xs flex flex-wrap justify-between items-center gap-1 border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
+                    vdropStatus.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>壓降合格 (≤ 3%)`;
+                    vdropDetail.innerText = `ΔV = ${vdInfo.vDrop.toFixed(2)}V (${vdInfo.pct.toFixed(2)}%) @${lenM}M`;
+                } else {
+                    const tbl = WIRE_TABLES[wireType];
+                    for (let i = primaryWire.idx + 1; i < tbl.length; i++) {
+                        if (calcVDropPct(tbl[i], fla, lenM, voltage).pct <= 3.0) { upgradedWire = tbl[i].size; break; }
+                    }
+                    vdropBox.className = 'p-2.5 rounded-lg text-xs flex flex-wrap justify-between items-center gap-1 border bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200';
+                    vdropStatus.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>壓降過大 (>3%)！建議加大至 ${upgradedWire || '並聯'}`;
+                    vdropDetail.innerText = `ΔV = ${vdInfo.vDrop.toFixed(2)}V (${vdInfo.pct.toFixed(2)}%) @${lenM}M`;
+                }
+            } else {
+                vdropBox.className = 'p-2.5 rounded-lg text-xs flex justify-between items-center border bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500';
+                vdropStatus.innerText = '請輸入單程配線長度以檢核壓降';
+                vdropDetail.innerText = '--';
+            }
+
+            // NFB & 接地
+            const nfbMult = method === 'dol' ? 2.0 : (method === 'yd' ? 1.75 : 1.5);
+            const nfbAt = NFB_RATINGS.find(r => r >= Math.max(designAmp, fla * nfbMult)) || 600;
+            const groundWire = getGroundWireByNFB(nfbAt);
+            document.getElementById('motor-nfb').innerText = `3P ${nfbAt}AT`;
+            document.getElementById('motor-ground').innerText = groundWire;
+
+            // 緊急發電機預估 kVA (考慮馬達啟動衝擊：DOL 約 2.5~3倍 kVA，Y-△ 約 1.6~1.8倍，VFD 約 1.3倍)
+            const runKva = (1.732 * voltage * fla) / 1000;
+            const genMult = method === 'dol' ? 2.6 : (method === 'yd' ? 1.7 : 1.35);
+            const estGenKva = Math.ceil((runKva * genMult) / 5) * 5;
+            document.getElementById('motor-gen-kva').innerText = `≥ ${estGenKva} kVA`;
+            document.getElementById('motor-gen-note').innerText = `運轉 ${runKva.toFixed(1)}kVA (${method.toUpperCase()})`;
+
+            const ydSecDiv = document.getElementById('motor-yd-sec');
+            const ydDerateBox = document.getElementById('yd-derate-box');
+            const secCard = document.getElementById('motor-wire-sec-card');
+            const primaryLabel = document.getElementById('wire-primary-label');
+
+            let secWireText = '-';
+            if (method === 'yd') {
+                const phaseAmp = fla / 1.732;
+                const phaseReq = phaseAmp * 1.25;
+                const derate = ydSameConduit ? 0.8 : 1.0;
+                const secWire = pickWireObj(phaseReq, wireType, derate);
+                secWireText = secWire.size;
+
+                ydSecDiv.classList.remove('hidden');
+                ydDerateBox.classList.remove('hidden');
+                secCard.classList.remove('hidden');
+                primaryLabel.innerText = '一次側電源幹線 (電源→啟動盤，3條)';
+                document.getElementById('motor-amp-sec').innerText = phaseAmp.toFixed(1);
+                document.getElementById('motor-amp-sec-req').innerText = (phaseReq / derate).toFixed(1);
+                document.getElementById('motor-wire-sec').innerText = secWire.size;
+                document.getElementById('motor-wire-sec-cap').innerText = secWire.capText;
+                document.getElementById('motor-thry').innerText = `${phaseAmp.toFixed(1)} A`;
+                document.getElementById('motor-thry-note').innerText = '二次側 (0.58×FLA)';
+            } else {
+                ydSecDiv.classList.add('hidden');
+                ydDerateBox.classList.add('hidden');
+                secCard.classList.add('hidden');
+                primaryLabel.innerText = method === 'vfd' ? '變頻器電源主線 (3條)' : '建議主線線徑 (3條主線)';
+                document.getElementById('motor-thry').innerText = method === 'vfd' ? '變頻內建' : `${fla.toFixed(1)} A`;
+                document.getElementById('motor-thry-note').innerText = method === 'vfd' ? '電子過載保護' : '1.0~1.15×FLA';
+            }
+
+            lastMotorReport = {
+                hp, voltage, method: method.toUpperCase(), wireType: wireType.toUpperCase(),
+                fla, designAmp, primaryWire: primaryWire.size, secWire: secWireText,
+                lenM, vDropPct: vdInfo.pct, upgradedWire, nfbAt, groundWire, estGenKva
+            };
+        }
+
+        // ==================== TAB 6: 自然排煙窗 + 專案備份與 PDF 工程報表 ====================
+        function calcNaturalVent() {
+            const roomArea = Math.max(0, parseFloat(document.getElementById('nat-room-area').value) || 0);
+            const winW = Math.max(0, parseFloat(document.getElementById('nat-win-w').value) || 0);
+            const winH = Math.max(0, Math.min(80, parseFloat(document.getElementById('nat-win-h').value) || 0));
+            const qty = Math.max(1, parseInt(document.getElementById('nat-win-qty').value) || 1);
+            const type = document.getElementById('nat-win-type').value;
+            const angle = Math.max(0, Math.min(90, parseFloat(document.getElementById('nat-win-angle').value) || 0));
+
+            document.getElementById('nat-angle-wrap').classList.toggle('hidden', type !== 'tilt');
+
+            const reqArea = roomArea * 0.02;
+            const singleRawM2 = (winW * winH) / 10000;
+            const angleFactor = (type === 'tilt') ? (angle >= 45 ? 1.0 : angle / 45) : 1.0;
+            const totalEffArea = singleRawM2 * angleFactor * qty;
+
+            document.getElementById('nat-eff-area').innerText = totalEffArea.toFixed(2);
+            document.getElementById('nat-req-area').innerText = reqArea.toFixed(2);
+
+            const box = document.getElementById('nat-res-box');
+            const badge = document.getElementById('nat-pass-badge');
+            const detail = document.getElementById('nat-detail-msg');
+            const singleEff = singleRawM2 * angleFactor;
+            const needQty = singleEff > 0 ? Math.ceil(reqArea / singleEff) : 0;
+
+            if (totalEffArea >= reqArea && reqArea > 0) {
+                box.className = 'p-3.5 rounded-xl border space-y-1.5 text-xs bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
+                badge.innerText = '符合自然排煙 (≥2%)';
+                badge.className = 'px-2.5 py-1 rounded-full font-bold text-xs bg-emerald-600 text-white';
+                detail.innerText = `單扇有效開口 ${singleEff.toFixed(3)} m² (角度係數 ${(angleFactor * 100).toFixed(0)}%)｜餘裕 +${(totalEffArea - reqArea).toFixed(2)} m²`;
+            } else {
+                box.className = 'p-3.5 rounded-xl border space-y-1.5 text-xs bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-900 dark:text-red-200';
+                badge.innerText = '開口面積不足 (<2%)';
+                badge.className = 'px-2.5 py-1 rounded-full font-bold text-xs bg-red-600 text-white';
+                detail.innerText = `尚缺 ${(reqArea - totalEffArea).toFixed(2)} m²（以目前窗型至少需 ${needQty} 扇，否則須改設機械排煙）`;
+            }
+        }
+
+        // 專案中繼資料存取
+        const PROJ_META_KEY = 'fire_smoke_proj_meta_v5';
+        function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+        function loadProjectMeta() {
+            try {
+                const meta = JSON.parse(localStorage.getItem(PROJ_META_KEY) || '{}');
+                if (meta.name) document.getElementById('proj-name').value = meta.name;
+                if (meta.eng) document.getElementById('proj-eng').value = meta.eng;
+                document.getElementById('proj-date').value = meta.date || todayStr();
+            } catch (e) {
+                document.getElementById('proj-date').value = todayStr();
+            }
+        }
+
+        function saveProjectMeta() {
+            try {
+                localStorage.setItem(PROJ_META_KEY, JSON.stringify({
+                    name: document.getElementById('proj-name').value,
+                    eng: document.getElementById('proj-eng').value,
+                    date: document.getElementById('proj-date').value
+                }));
+            } catch (e) {}
+        }
+
+        function downloadFile(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportProjectJSON() {
+            const payload = {
+                version: '5.0',
+                exportedAt: new Date().toISOString(),
+                project: {
+                    name: document.getElementById('proj-name').value,
+                    eng: document.getElementById('proj-eng').value,
+                    date: document.getElementById('proj-date').value
+                },
+                ductList,
+                airLogs
+            };
+            downloadFile(JSON.stringify(payload, null, 2), `消防排煙專案備份_${todayStr()}.json`, 'application/json');
+            showToast('專案備份檔已下載');
+        }
+
+        function importProjectJSON(ev) {
+            const file = ev.target.files && ev.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (Array.isArray(data.ductList)) { ductList = data.ductList; saveDuctList(); renderDuctList(); }
+                    if (Array.isArray(data.airLogs)) { airLogs = data.airLogs; saveAirLogsStorage(); renderAirLogs(); }
+                    if (data.project) {
+                        document.getElementById('proj-name').value = data.project.name || '';
+                        document.getElementById('proj-eng').value = data.project.eng || '';
+                        document.getElementById('proj-date').value = data.project.date || todayStr();
+                        saveProjectMeta();
+                    }
+                    showToast(`還原成功！(鐵皮 ${ductList.length} 筆、驗收 ${airLogs.length} 筆)`);
+                } catch (e) {
+                    showToast('備份檔格式錯誤，無法匯入');
+                }
+                ev.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // 列印 / PDF 整合工程報表
+        function openPrintReport() {
+            const projName = document.getElementById('proj-name').value.trim() || '消防排煙工程計算檢討書';
+            const projEng = document.getElementById('proj-eng').value.trim() || '吳啓仲';
+            const projDate = document.getElementById('proj-date').value || todayStr();
+
+            let ductRowsHtml = '';
+            if (ductList.length) {
+                ductRowsHtml = `<h3>一、風管鐵皮統計清單（共 ${ductList.length} 筆）</h3>
+                    <table><thead><tr><th>項次</th><th>備註</th><th>規格</th><th>長度/量</th><th>番號</th><th>面積(m²)</th><th>估重(kg)</th></tr></thead><tbody>` +
+                    ductList.map((it, i) => `<tr><td>${i+1}</td><td>${escapeHtml(it.remark)}</td><td>${escapeHtml(it.dim)}</td><td>${escapeHtml(String(it.len))} ×${it.qty}</td><td>${escapeHtml(it.gauge)}</td><td>${it.area.toFixed(2)}</td><td>${(it.weight||0).toFixed(1)}</td></tr>`).join('') +
+                    `</tbody></table>`;
+            }
+
+            let airRowsHtml = '';
+            if (airLogs.length) {
+                airRowsHtml = `<h3>二、現場排煙口實測驗收紀錄（共 ${airLogs.length} 處）</h3>
+                    <table><thead><tr><th>項次</th><th>測點位置</th><th>風口規格</th><th>均速(m/s)</th><th>實測(CMM)</th><th>目標(CMM)</th><th>判定</th></tr></thead><tbody>` +
+                    airLogs.map((l, i) => `<tr><td>${i+1}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.dim)}</td><td>${l.avgV.toFixed(2)}</td><td>${l.flow.toFixed(1)}</td><td>${l.target||'-'}</td><td><strong>${escapeHtml(l.status)}</strong></td></tr>`).join('') +
+                    `</tbody></table>`;
+            }
+
+            const m = lastMotorReport;
+            const motorHtml = `<h3>三、目前選用排煙馬達電氣摘要</h3>
+                <table><thead><tr><th>規格</th><th>滿載/設計電流</th><th>一次側主線 (${escapeHtml(m.wireType||'')})</th><th>二次側線</th><th>壓降檢核 (@${m.lenM}M)</th><th>NFB / 接地 / 發電機</th></tr></thead>
+                <tbody><tr>
+                    <td>${escapeHtml(String(m.hp))} HP / 3φ ${m.voltage}V (${escapeHtml(m.method||'')})</td>
+                    <td>${(m.fla||0).toFixed(1)}A / ${(m.designAmp||0).toFixed(1)}A</td>
+                    <td>${escapeHtml(m.primaryWire||'')}</td>
+                    <td>${escapeHtml(m.secWire||'-')}</td>
+                    <td>${(m.vDropPct||0).toFixed(2)}% ${m.upgradedWire ? `(建議加大:${escapeHtml(m.upgradedWire)})` : '(合格)'}</td>
+                    <td>3P ${m.nfbAt}AT / E:${escapeHtml(m.groundWire||'')} / ≥${m.estGenKva}kVA</td>
+                </tr></tbody></table>`;
+
+            document.getElementById('print-report-sheet').innerHTML = `
+                <div style="border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px; display:flex; justify-content:space-between; align-items:flex-end;">
+                    <div>
+                        <h1 style="font-size:20px; font-weight:bold; margin:0;">${escapeHtml(projName)}</h1>
+                        <p style="margin:4px 0 0; color:#4b5563;">消防排煙速算計算機 Pro Ver 5.0 檢討報告</p>
+                    </div>
+                    <div style="text-align:right;">
+                        <div>承辦/檢測：${escapeHtml(projEng)}</div>
+                        <div>日期：${escapeHtml(projDate)}</div>
+                    </div>
+                </div>
+                ${ductRowsHtml || '<p style="color:#6b7280;">（尚未建立風管鐵皮清單）</p>'}
+                ${airRowsHtml || '<p style="color:#6b7280;">（尚未儲存現場風量驗收紀錄）</p>'}
+                ${motorHtml}
+                <p style="margin-top:16px; font-size:10px; color:#6b7280;">※ 本報表為現場工程速算輔助參考，正式送審與施工請依消防設備師及電機技師簽證圖說為準。</p>
+            `;
+            window.print();
+        }
+
+        // ==================== 初始化 ====================
+        initDarkMode();
+        loadProjectMeta();
+        loadDuctList();
+        initAir();
+        calcDesign();
+        calcDuctSizing();
+        calcPressureDrop();
+        calcFanHP();
+        lookupMotor();
+        calcNaturalVent();
     </script>
 </body>
 </html>
