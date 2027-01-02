@@ -20,7 +20,7 @@
     </script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <script defer src="https://events.vercount.one/js"></script>
     <style>
         body {
             font-family: 'Noto Sans TC', system-ui, sans-serif;
@@ -170,10 +170,21 @@
                             </a>
                         </span>
                         <span class="text-slate-500">|</span>
-                        <span class="flex items-center gap-1 text-blue-200" title="不重複訪客數">
-                            <i class="fa-solid fa-users text-[10px]"></i>
-                            訪客: <strong id="busuanzi_value_site_uv" class="text-white num">--</strong>
+                        <span class="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-2.5 py-0.5 rounded-full text-blue-100" id="header-counter-pill" title="即時使用人數與總使用次數統計">
+                            <span id="counter-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span class="flex items-center gap-1">
+                                <i class="fa-solid fa-users text-[10px] text-sky-300"></i>
+                                使用人數 <strong id="stat-uv" class="text-white num">--</strong>
+                            </span>
+                            <span class="text-white/25">/</span>
+                            <span class="flex items-center gap-1">
+                                <i class="fa-solid fa-eye text-[10px] text-emerald-300"></i>
+                                瀏覽 <strong id="stat-pv" class="text-white num">--</strong>
+                            </span>
                         </span>
+                        <!-- Vercount / Busuanzi 相容接收節點 -->
+                        <span id="vercount_value_site_uv" class="hidden"></span>
+                        <span id="vercount_value_site_pv" class="hidden"></span>
                         <span id="header-proj-badge" class="hidden sm:inline-flex items-center gap-1 text-[10px] bg-white/10 px-2 py-0.5 rounded-full text-sky-200 truncate max-w-[180px]"></span>
                     </div>
                 </div>
@@ -1343,8 +1354,26 @@
 
     </main>
 
-    <footer class="max-w-4xl mx-auto px-4 mt-8 text-center text-[11px] text-slate-400">
-        消防排煙速算計算機 Pro Ver 5.5｜設計者：吳啓仲｜本工具為現場工程輔助速算，正式送審與施工請以專業技師簽證圖說為準
+    <footer class="max-w-4xl mx-auto px-4 mt-8 space-y-3 text-center text-[11px] text-slate-400">
+        <!-- 使用人數統計條 -->
+        <div class="pro-card inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
+            <span class="flex items-center gap-1.5">
+                <i class="fa-solid fa-users text-blue-500"></i>
+                累計使用人數：<strong id="footer-stat-uv" class="num text-slate-900 dark:text-white">--</strong> 人
+            </span>
+            <span class="text-slate-300 dark:text-slate-600">|</span>
+            <span class="flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-line text-emerald-500"></i>
+                總使用次數：<strong id="footer-stat-pv" class="num text-slate-900 dark:text-white">--</strong> 次
+            </span>
+            <span class="text-slate-300 dark:text-slate-600">|</span>
+            <span id="counter-mode-label" class="text-[10px] text-slate-400 flex items-center gap-1">
+                <i class="fa-solid fa-signal"></i> 連線統計中...
+            </span>
+        </div>
+        <div>
+            消防排煙速算計算機 Pro Ver 5.5｜設計者：吳啓仲｜本工具為現場工程輔助速算，正式送審與施工請以專業技師簽證圖說為準
+        </div>
     </footer>
 
     <!-- 列印專用 PDF 報表容器 -->
@@ -2648,8 +2677,120 @@
             window.print();
         }
 
+        // ==================== 三重備援使用人數計數器 (Vercount + Abacus + 離線本機) ====================
+        function applyCounterDisplay(uv, pv, modeText, dotColorClass) {
+            const fmt = v => (typeof v === 'number' && !isNaN(v)) ? v.toLocaleString() : String(v);
+            ['stat-uv', 'footer-stat-uv'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && uv !== null && uv !== undefined) el.innerText = fmt(uv);
+            });
+            ['stat-pv', 'footer-stat-pv'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && pv !== null && pv !== undefined) el.innerText = fmt(pv);
+            });
+            const modeEl = document.getElementById('counter-mode-label');
+            if (modeEl && modeText) modeEl.innerHTML = `<i class="fa-solid fa-signal"></i> ${escapeHtml(modeText)}`;
+            const dot = document.getElementById('counter-status-dot');
+            if (dot && dotColorClass) dot.className = `w-1.5 h-1.5 rounded-full ${dotColorClass}`;
+        }
+
+        function fallbackLocalCounter() {
+            let localUv = 1, localPv = 1;
+            try {
+                const cachedUv = parseInt(localStorage.getItem('fire_calc_local_uv') || '0', 10);
+                const cachedPv = parseInt(localStorage.getItem('fire_calc_local_pv') || '0', 10);
+                const isNewSession = !sessionStorage.getItem('fire_calc_pv_session');
+                localUv = Math.max(1, cachedUv || 1);
+                localPv = isNewSession ? (cachedPv + 1) : Math.max(1, cachedPv);
+                localStorage.setItem('fire_calc_local_uv', String(localUv));
+                localStorage.setItem('fire_calc_local_pv', String(localPv));
+                sessionStorage.setItem('fire_calc_pv_session', '1');
+            } catch (e) {}
+            applyCounterDisplay(localUv, localPv, '離線本機記錄', 'bg-slate-400');
+        }
+
+        async function fetchAbacusCounter() {
+            const ns = 'wuchichong-fire-smoke-calc';
+            let isNewUv = true, isNewPv = true;
+            try {
+                isNewUv = !localStorage.getItem('fire_calc_abacus_uv_v1');
+                isNewPv = !sessionStorage.getItem('fire_calc_abacus_pv_v1');
+            } catch (e) {}
+
+            const uvUrl = `https://abacus.jasoncameron.dev/${isNewUv ? 'hit' : 'get'}/${ns}/uv`;
+            const pvUrl = `https://abacus.jasoncameron.dev/${isNewPv ? 'hit' : 'get'}/${ns}/pv`;
+
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 4500);
+            try {
+                const [uvRes, pvRes] = await Promise.all([
+                    fetch(uvUrl, { signal: ctrl.signal }).then(r => r.ok ? r.json() : null),
+                    fetch(pvUrl, { signal: ctrl.signal }).then(r => r.ok ? r.json() : null)
+                ]);
+                clearTimeout(timer);
+                if (uvRes && typeof uvRes.value === 'number' && pvRes && typeof pvRes.value === 'number') {
+                    try {
+                        localStorage.setItem('fire_calc_abacus_uv_v1', '1');
+                        sessionStorage.setItem('fire_calc_abacus_pv_v1', '1');
+                        localStorage.setItem('fire_calc_local_uv', String(uvRes.value));
+                        localStorage.setItem('fire_calc_local_pv', String(pvRes.value));
+                    } catch (e) {}
+                    applyCounterDisplay(uvRes.value, pvRes.value, '雲端即時統計 (全球)', 'bg-emerald-400');
+                    return true;
+                }
+            } catch (e) {
+                clearTimeout(timer);
+            }
+            return false;
+        }
+
+        function initVisitorCounter() {
+            const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
+            let resolved = false;
+
+            const tryVercountValues = () => {
+                const uvRaw = (document.getElementById('vercount_value_site_uv')?.innerText || '').replace(/,/g, '').trim();
+                const pvRaw = (document.getElementById('vercount_value_site_pv')?.innerText || '').replace(/,/g, '').trim();
+                const uvNum = parseInt(uvRaw, 10);
+                const pvNum = parseInt(pvRaw, 10);
+                if (!isNaN(uvNum) && uvNum > 0) {
+                    resolved = true;
+                    const finalPv = (!isNaN(pvNum) && pvNum > 0) ? pvNum : uvNum;
+                    try {
+                        localStorage.setItem('fire_calc_local_uv', String(uvNum));
+                        localStorage.setItem('fire_calc_local_pv', String(finalPv));
+                    } catch (e) {}
+                    applyCounterDisplay(uvNum, finalPv, '雲端即時統計 (Vercount)', 'bg-emerald-400');
+                }
+            };
+
+            if (isHosted) {
+                const obs = new MutationObserver(tryVercountValues);
+                const uvNode = document.getElementById('vercount_value_site_uv');
+                const pvNode = document.getElementById('vercount_value_site_pv');
+                if (uvNode) obs.observe(uvNode, { childList: true, characterData: true, subtree: true });
+                if (pvNode) obs.observe(pvNode, { childList: true, characterData: true, subtree: true });
+                tryVercountValues();
+
+                // 若 2.5 秒內 Vercount 未回應，自動切換 Abacus 雲端備援，再失敗則切本機離線計數
+                setTimeout(async () => {
+                    if (!resolved) {
+                        obs.disconnect();
+                        const ok = await fetchAbacusCounter();
+                        if (!ok && !resolved) fallbackLocalCounter();
+                    }
+                }, 2500);
+            } else {
+                // 本機 file:// 開啟直接走 Abacus 全球雲端計數，無網路則回退離線本機計數
+                fetchAbacusCounter().then(ok => {
+                    if (!ok) fallbackLocalCounter();
+                });
+            }
+        }
+
         // ==================== 初始化 ====================
         initDarkMode();
+        initVisitorCounter();
         loadProjectMeta();
         calcEqDia();
         loadDuctList();
